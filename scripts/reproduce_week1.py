@@ -61,6 +61,9 @@ def main() -> int:
     if not selected_configs:
         raise ValueError("Both --skip-bpg and --skip-learned were given; nothing to run.")
 
+    # A limited run is a smoke test; keep it away from the full results files.
+    results_dir = "results_smoke" if args.limit is not None else "results"
+
     if not args.skip_bpg:
         _run(["scripts/install_bpg.py"], "Install BPG")
 
@@ -82,17 +85,23 @@ def main() -> int:
                 "--dataset",
                 "data/kodak",
                 "--output-dir",
-                "results",
+                results_dir,
             ]
             if args.limit is not None:
                 evaluate_args.extend(["--limit", str(args.limit)])
             _run(evaluate_args, f"Evaluate {name} quality {quality}")
 
     _run(
-        ["scripts/plot_rd_curve.py", "--results", "results/metrics.csv"],
+        [
+            "scripts/plot_rd_curve.py",
+            "--results",
+            f"{results_dir}/metrics.csv",
+            "--output-dir",
+            f"{results_dir}/rd_curves",
+        ],
         "Plot RD curves",
     )
-    print("\nWeek 1 Kodak pipeline finished. See results/metrics.csv and results/rd_curves/.")
+    print(f"\nWeek 1 Kodak pipeline finished. See {results_dir}/metrics.csv and {results_dir}/rd_curves/.")
     return 0
 
 

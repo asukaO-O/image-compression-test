@@ -156,7 +156,7 @@ python scripts/reproduce_week1.py --prepare-clic --download-clic
 
 | 选项 | 作用 |
 |---|---|
-| `--limit N` | 每个质量点只跑前 N 张图；评测自动跳过 FID |
+| `--limit N` | 每个质量点只跑前 N 张图；评测自动跳过 FID，结果写入 `results_smoke/`，不覆盖正式 `results/` |
 | `--overwrite` | 覆盖已有码流/重建图 |
 | `--skip-bpg` | 不跑 BPG |
 | `--skip-learned` | 不跑 CompressAI |

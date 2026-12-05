@@ -35,6 +35,7 @@ weights/
 *.265
 
 # Outputs: keep the small summary and RD figures, ignore raw experiment results
+results_smoke/
 results/*
 !results/.gitkeep
 !results/metrics.csv
