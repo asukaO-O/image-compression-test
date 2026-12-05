@@ -3,6 +3,10 @@ datasets:
   kodak:
     root: data/kodak
     extensions: [".png", ".jpg", ".jpeg"]
+    expected_count: 24
+    notes: "Kodak PhotoCD, 24 images, original resolution."
   clic2020_test:
     root: data/clic2020/test
     extensions: [".png", ".jpg", ".jpeg"]
+    expected_count: 428
+    notes: "Official CLIC2020 test split, mobile + professional archives."

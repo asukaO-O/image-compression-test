@@ -1,0 +1,62 @@
+# Fixed evaluation protocol. Keep this file and evaluation/__init__.py in sync.
+protocol_version: "2026-12-05.1"
+
+image:
+  color_space: RGB
+  channel_order: [R, G, B]
+  dtype: uint8
+  value_range: [0, 255]
+  resize: false
+  crop: false
+  preserve_original_resolution: true
+
+psnr:
+  data_range: 255
+  per_image: true
+  aggregate: arithmetic_mean
+  identical_image_value: inf
+
+lpips:
+  package: lpips
+  version: "0.1.4"
+  backbone: alex
+  input_range: [-1, 1]
+  per_image: true
+  aggregate: arithmetic_mean
+
+dists:
+  package: DISTS-pytorch
+  version: "0.1"
+  backbone: vgg16
+  input_range: [0, 1]
+  per_image: true
+  aggregate: arithmetic_mean
+
+fid:
+  package: pytorch-fid
+  version: "0.3.0"
+  feature_extractor: inception_v3
+  feature_dim: 2048
+  resize: 299
+  input_range: [0, 1]
+  set_level: true
+  batch_size: 8
+  num_workers: 0
+
+bpp:
+  source: actual_bitstream_file_bytes
+  formula: "8 * bitstream_bytes / (width * height)"
+  include_container_header: true
+  include_all_decoder_required_streams: true
+  use_entropy_estimate: false
+
+learned_codec:
+  padding_multiple: 64
+  padding_mode: replicate
+  padding_is_counted_in_bpp: true
+  bitstream_container: "GIC1"
+  container_header_is_counted_in_bpp: true
+
+bpg:
+  chroma_format: "444"
+  decoder_output_bit_depth: 8

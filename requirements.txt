@@ -1,6 +1,19 @@
-numpy>=1.24
-Pillow>=10.0
-PyYAML>=6.0
-pandas>=2.0
-tqdm>=4.66
-matplotlib>=3.7
+# Core evaluation dependencies
+numpy==1.26.4
+Pillow==13.0.0
+PyYAML==6.0.4
+pandas==2.2.3
+tqdm==4.70.1
+matplotlib==3.11.2
+scipy==1.17.1
+
+# PyTorch: the PyPI Windows wheel is CPU-only; see README for the CPU index command.
+torch==2.15.0
+torchvision==0.29.2
+
+# Learned compression baseline and metrics
+# Windows: compressai needs MSVC C++ build tools; see scripts/build_compressai_windows.bat.
+compressai==1.2.8
+lpips==0.1.4
+DISTS-pytorch==0.1
+pytorch-fid==0.3.0

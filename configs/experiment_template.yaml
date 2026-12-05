@@ -1,18 +1,24 @@
+# Template for a new experiment. Copy this file into configs/experiments/.
 experiment:
-  name: kodak_codec_quality_run001
+  name: example_kodak
   dataset: kodak
-  codec: TODO
-  codec_version: TODO
-  quality_parameter: TODO
-  seed: 0
+  codec: bpg
+  qualities: [22]
+  device: cpu
 
 paths:
-  input_dir: data/kodak
-  bitstream_dir: experiments/kodak_codec_quality_run001/bitstreams
-  reconstruction_dir: experiments/kodak_codec_quality_run001/reconstructions
-  metadata_dir: experiments/kodak_codec_quality_run001/metadata
+  output_root: experiments
 
-protocol:
-  color_space: RGB
-  preserve_original_resolution: true
-  count_all_decoder_required_bits: true
+codec:
+  bpg:
+    encoder: tools/bpg/bpgenc.exe
+    decoder: tools/bpg/bpgdec.exe
+    chroma_format: "444"
+    extra_args: []
+
+  # For a CompressAI model, replace the codec block with:
+  # compressai:
+  #   architecture: bmshj2018-hyperprior
+  #   pretrained: true
+  #   progress: true
+  #   pad_multiple: 64

@@ -1,0 +1,8 @@
+# Optional conda wrapper: it only provides Python 3.12 and pip.
+# The canonical dependency list remains requirements.txt.
+name: generative-image-compression
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip

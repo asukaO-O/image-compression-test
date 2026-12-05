@@ -1,50 +1,80 @@
+"""Check dataset directories for readability, counts, and duplicate stems."""
+
 import argparse
+import sys
+from collections import Counter
 from pathlib import Path
+
 from PIL import Image
 
-EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".webp"}
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
 
-def inspect_dir(label: str, directory: Path):
+from evaluation.image_utils import list_images  # noqa: E402
+
+
+def inspect_dir(label: str, directory: Path, expected_count: int | None = None) -> bool:
     print(f"\n=== {label}: {directory} ===")
     if not directory.exists():
         print("MISSING: directory does not exist")
         return False
 
-    files = sorted(p for p in directory.rglob("*")
-                   if p.is_file() and p.suffix.lower() in EXTS)
+    files = list_images(directory)
     if not files:
         print("EMPTY: no supported images found")
         return False
 
-    bad = []
+    stems = Counter(path.stem for path in files)
+    duplicates = sorted(stem for stem, count in stems.items() if count > 1)
+    unreadable = []
+    resolutions = Counter()
+
     for path in files:
         try:
             with Image.open(path) as image:
                 image.verify()
+            with Image.open(path) as image:
+                resolutions[(image.width, image.height)] += 1
         except Exception as exc:
-            bad.append((path, str(exc)))
+            unreadable.append((path, str(exc)))
 
     print("Image files:", len(files))
-    print("Unreadable files:", len(bad))
-    for path, error in bad[:10]:
+    print("Unreadable files:", len(unreadable))
+    for path, error in unreadable[:10]:
         print(" -", path, "=>", error)
+    print("Duplicate stems:", len(duplicates))
+    for stem in duplicates[:10]:
+        print(" -", stem, "=>", stems[stem], "files")
+    print("Resolutions:")
+    for (width, height), count in sorted(resolutions.items()):
+        print(f" - {width}x{height}: {count}")
 
-    return len(bad) == 0
+    if expected_count is not None and len(files) != expected_count:
+        print(f"WARNING: expected {expected_count} images, found {len(files)}")
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--kodak", type=Path, default=Path("data/kodak"))
-    parser.add_argument("--clic", type=Path, default=Path("data/clic2020/test"))
+    return len(unreadable) == 0 and not duplicates
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kodak", type=Path, default=PROJECT_ROOT / "data" / "kodak")
+    parser.add_argument(
+        "--clic",
+        type=Path,
+        default=PROJECT_ROOT / "data" / "clic2020" / "test",
+    )
     args = parser.parse_args()
 
-    ok_kodak = inspect_dir("Kodak", args.kodak)
-    ok_clic = inspect_dir("CLIC2020 test", args.clic)
+    ok_kodak = inspect_dir("Kodak", args.kodak, expected_count=24)
+    ok_clic = inspect_dir("CLIC2020 test", args.clic, expected_count=428)
 
     if not (ok_kodak and ok_clic):
         raise SystemExit(
             "\nDataset check incomplete. Confirm paths and place the datasets locally."
         )
     print("\nBoth dataset directories passed basic image checks.")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

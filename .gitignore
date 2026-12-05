@@ -11,6 +11,12 @@ __pycache__/
 venv/
 .env
 .env.*
+.cache/
+
+# Downloaded tools and archives
+tools/
+*.zip
+*.part
 
 # Data and large artifacts
 data/*
@@ -28,10 +34,15 @@ weights/
 *.hevc
 *.265
 
-# Outputs
+# Outputs: keep the small summary and RD figures, ignore raw experiment results
 results/*
-!results/**/.gitkeep
+!results/.gitkeep
+!results/metrics.csv
+!results/metrics.json
+!results/rd_curves/
+!results/rd_curves/*.png
 *.csv
+!results/metrics.csv
 *.jsonl
 
 # IDE / OS
