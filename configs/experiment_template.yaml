@@ -1,0 +1,18 @@
+experiment:
+  name: kodak_codec_quality_run001
+  dataset: kodak
+  codec: TODO
+  codec_version: TODO
+  quality_parameter: TODO
+  seed: 0
+
+paths:
+  input_dir: data/kodak
+  bitstream_dir: experiments/kodak_codec_quality_run001/bitstreams
+  reconstruction_dir: experiments/kodak_codec_quality_run001/reconstructions
+  metadata_dir: experiments/kodak_codec_quality_run001/metadata
+
+protocol:
+  color_space: RGB
+  preserve_original_resolution: true
+  count_all_decoder_required_bits: true

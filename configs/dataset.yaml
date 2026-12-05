@@ -1,0 +1,8 @@
+# Change these paths if your local directory layout differs.
+datasets:
+  kodak:
+    root: data/kodak
+    extensions: [".png", ".jpg", ".jpeg"]
+  clic2020_test:
+    root: data/clic2020/test
+    extensions: [".png", ".jpg", ".jpeg"]

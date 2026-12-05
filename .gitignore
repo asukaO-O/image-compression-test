@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and secrets
+.venv/
+venv/
+.env
+.env.*
+
+# Data and large artifacts
+data/*
+!data/**/.gitkeep
+experiments/*
+!experiments/**/.gitkeep
+checkpoints/
+weights/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.bin
+*.bpg
+*.hevc
+*.265
+
+# Outputs
+results/*
+!results/**/.gitkeep
+*.csv
+*.jsonl
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
