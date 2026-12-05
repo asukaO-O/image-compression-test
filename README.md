@@ -20,7 +20,8 @@ Week 1 代码仓库部分：
 
 - [x] Python 3.12 虚拟环境与固定版本依赖
 - [x] Kodak 24 张图准备、校验与 SHA256 manifest
-- [x] CLIC2020 test 准备脚本（官方 mobile + professional 两个压缩包）
+- [x] CLIC2020 test 准备脚本（官方 mobile + professional 两个压缩包，支持并行分块与断点续传）
+- [ ] CLIC2020 test 428 张图本地就绪（官方源下载较慢，本机尚未完成；可随时重试）
 - [x] PSNR、LPIPS、DISTS、FID、bpp 实现
 - [x] BPG 0.9.8 传统编码器适配与参考 RD 曲线
 - [x] CompressAI `bmshj2018-hyperprior` 学习型基线

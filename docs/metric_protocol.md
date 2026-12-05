@@ -59,7 +59,8 @@
 - 特征维度：pool3，2048
 - 预处理：bilinear resize 到 299×299；像素 `[0,1]` 再归一化到 `[-1,1]`
 - 统计粒度：**整个图像集合**，不是单图指标
-- batch size：8；DataLoader workers：0（Windows 稳定优先）
+- batch size：8；如果集合内图像尺寸不一致（Kodak 同时有 768×512 和 512×768），逐张提取，等价于 batch size 1，避免不同尺寸无法堆叠
+- DataLoader workers：0（Windows 稳定优先）
 - 记录样本数 `fid_sample_count`
 
 重要限制：Kodak 只有 24 张图，FID 的协方差估计非常不稳定，只能作为 sanity check，不能据此下“感知质量更好”的强结论。需要稳健 FID 时应使用更大的 CLIC2020 test 集合。

@@ -93,4 +93,8 @@
 4. 本次实验在 CPU 上运行；若改用 CUDA，需在实验记录中写明设备，并用 `scripts/compare_metrics.py` 检查与 CPU 参考的差异。
 5. 本次运行时代码尚未提交；提交后应在下方补充最终 Git commit，确保实验与代码版本可追溯。
 
-<!-- GIT_COMMIT -->
+## Git commit
+
+- 实验代码与结果提交：`a8e66e2` — `Add Week 1 compression evaluation pipeline and Kodak baselines`
+- 实验运行期间仓库 HEAD 为 `be98c02`，工作区包含上述未提交代码；`a8e66e2` 固化了实际运行所用的同一套代码与结果。
+- 运行环境与 Git 状态也保存在各 `experiment.json` / `summary.json` 中。
