@@ -63,14 +63,26 @@ def main() -> int:
         type=Path,
         default=PROJECT_ROOT / "data" / "clic2020" / "test",
     )
+    parser.add_argument(
+        "--allow-missing",
+        action="store_true",
+        help="Pass if at least one dataset is usable (useful before CLIC download).",
+    )
     args = parser.parse_args()
 
     ok_kodak = inspect_dir("Kodak", args.kodak, expected_count=24)
     ok_clic = inspect_dir("CLIC2020 test", args.clic, expected_count=428)
 
+    if args.allow_missing:
+        if ok_kodak or ok_clic:
+            print("\nPartial dataset check passed (--allow-missing).")
+            return 0
+        raise SystemExit("\nNo usable dataset found.")
+
     if not (ok_kodak and ok_clic):
         raise SystemExit(
-            "\nDataset check incomplete. Confirm paths and place the datasets locally."
+            "\nDataset check incomplete. Confirm paths and place the datasets locally. "
+            "Use --allow-missing if you only need Kodak right now."
         )
     print("\nBoth dataset directories passed basic image checks.")
     return 0

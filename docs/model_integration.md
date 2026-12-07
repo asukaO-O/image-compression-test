@@ -2,6 +2,19 @@
 
 这份约定用于把从论文仓库拉下来的算法代码接入本仓库的统一评测，同时不破坏 Week 1 已经固定的评测环境。
 
+如果你已经有 `reconstructions/` 和 `bitstreams/` 两个目录，最快的方式是直接运行：
+
+```powershell
+python scripts/evaluate_external.py `
+  --name mycodec_kodak_q1 `
+  --dataset kodak `
+  --reconstructions D:\paper\recon `
+  --bitstreams D:\paper\bitstreams `
+  --codec mycodec --quality 1
+```
+
+不需要手工写 metadata。下面的方案适合希望长期集成、或需要标准 experiment 目录的情况。
+
 ## 1. 最重要的原则：算法环境与评测环境分离
 
 - 本仓库的 `.venv` 是**评测参考环境**：Python 3.12、CPU PyTorch 2.15.0、CompressAI 1.2.8、NumPy 1.26.4。

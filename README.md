@@ -1,112 +1,80 @@
 # Generative Image Compression — 共享评测仓库
 
-这是四人学习小组 **Week 1** 的统一实验与评测平台。目标不是先训练一个新模型，而是先做到：
+这是四人小组的统一图像压缩评测平台。它只做一件事：
 
-> 同一组原图、同一个重建目录或码流目录，任何组员用同一条命令，得到一致且可解释的 PSNR、LPIPS、DISTS、FID 和 bpp。
+> 给同一组原图、同一组重建图和同一份真实码流，用同一条命令得到一致的 PSNR、LPIPS、DISTS、FID 和 bpp。
 
-仓库把“产生码流/重建图的压缩器”和“计算指标的评测器”分离：
+仓库地址：
 
-- `models/`：BPG、CompressAI 学习型基线的适配层，负责编码/解码并产生真实码流。
-- `evaluation/`：只根据原图、重建图、码流文件计算指标，不关心图像由哪个模型产生。
-- `scripts/`：统一命令行入口。
-- `configs/`：数据集、指标和实验配置。
-- `docs/`：评测协议、数据协议、实验日志和 Week 1 验收清单。
-- `experiments/`：本地实验产物（码流、重建图、元数据），不提交 Git。
-- `results/`：汇总指标和 RD 曲线；只提交小的 `metrics.csv`、`metrics.json` 和曲线图。
+```text
+git@github.com:asukaO-O/image-compression-test.git
+```
 
-## 1. 当前状态
+如果你只会 HTTPS：
 
-Week 1 代码仓库部分：
+```text
+https://github.com/asukaO-O/image-compression-test.git
+```
 
-- [x] Python 3.12 虚拟环境与固定版本依赖
-- [x] Kodak 24 张图准备、校验与 SHA256 manifest
-- [x] CLIC2020 test 准备脚本（官方 mobile + professional 两个压缩包，支持并行分块与断点续传）
-- [x] CLIC2020 test 428 张图本地就绪（178 mobile + 250 professional，完整性校验通过）
-- [x] PSNR、LPIPS、DISTS、FID、bpp 实现
-- [x] BPG 0.9.8 传统编码器适配与参考 RD 曲线
-- [x] CompressAI `bmshj2018-hyperprior` 学习型基线
-- [x] 统一压缩/评测/绘图/一致性比较命令
-- [ ] 四人交叉验收（Day 7，需要组内每人跑同一命令并比较数字）
-- [ ] 四篇核心论文的阅读笔记与数据流图（属于个人/小组文档，不在本代码仓库中代替）
+---
 
-具体验收项见 [docs/week1_checklist.md](docs/week1_checklist.md)。
+## 0. 组员第一次使用：从 clone 到跑出第一个指标
 
-## 2. 环境安装
+这一节是给第一次拿到仓库的人看的。按顺序执行即可。
 
-固定版本见 `requirements.txt`；完整锁定快照见 `requirements.lock.txt`。参考环境是 **Python 3.12.10 + CPU PyTorch**，这样不同成员的数字最容易一致。
-
-### Windows PowerShell
+### 0.1 克隆仓库
 
 ```powershell
-cd "D:\桌面\码\generative_image_compression\project1"
+git clone git@github.com:asukaO-O/image-compression-test.git
+cd image-compression-test
+```
+
+如果 SSH 没有配置，用 HTTPS 克隆，然后在 GitHub 登录后推送。
+
+### 0.2 创建 Python 环境
+
+Windows PowerShell：
+
+```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-python scripts/check_environment.py
 ```
 
-如果 PowerShell 不允许执行激活脚本，可以始终显式调用虚拟环境里的解释器：
+PowerShell 不允许执行激活脚本时，可以始终显式调用：
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe scripts/check_environment.py
 ```
 
-### CompressAI 在 Windows 上的编译
-
-`compressai` 包含 C++ 熵编码扩展，Windows 上需要 MSVC。先安装 **Visual Studio 2022 Build Tools**，勾选 “使用 C++ 的桌面开发”。如果 `pip install -r requirements.txt` 在编译 `compressai` 时失败，运行：
+如果 `compressai` 在 Windows 上编译失败，先安装 Visual Studio 2022 Build Tools（勾选“使用 C++ 的桌面开发”），然后：
 
 ```powershell
 .\scripts\build_compressai_windows.bat
-```
-
-然后重新执行：
-
-```powershell
 pip install -r requirements.txt
 ```
 
-该批处理会：
-
-1. 查找 `vcvars64.bat`；
-2. 设置 `DISTUTILS_USE_SDK=1` / `MSSdk=1`；
-3. 用项目 `.venv` 编译并安装 `compressai==1.2.8`。
-
-Linux/macOS 需要 `build-essential` / Xcode Command Line Tools，然后直接 `pip install -r requirements.txt`。
-
-### CPU 与 CUDA
-
-当前锁定环境是 CPU 版 PyTorch（`torch==2.15.0+cpu`）。Week 1 的评测在 CPU 上完全可以完成。若要用 GPU：
+### 0.3 检查环境
 
 ```powershell
-pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cu128
+python scripts/check_environment.py
 ```
 
-并在实验配置里把 `device` 改为 `cuda`。注意：GPU 与 CPU 的 LPIPS/DISTS 可能有微小浮点差异；跨成员比较时应统一设备，或使用 `scripts/compare_metrics.py` 的容差。
+看到 `Environment check passed.` 即可。
 
-## 3. 数据集准备
+### 0.4 准备数据
 
-数据本身不进入 Git；`configs/dataset_manifest.json` 会记录来源、数量、宽高、字节数和 SHA256。
+**Kodak 已经随仓库提交**，克隆后直接位于 `data/kodak/`，共 24 张，约 15 MB。
 
-### Kodak
-
-```powershell
-python scripts/prepare_dataset.py --dataset kodak
-python scripts/check_dataset.py
-```
-
-Kodak 固定 24 张图，保存在 `data/kodak/`，文件名保持 `kodim01.png` … `kodim24.png`。
-
-### CLIC2020 test
-
-完整 test split 由官方两个压缩包组成，合计约 1.6 GB、428 张图：
+**CLIC2020 test 共 428 张、约 1.6 GB，不放在 Git 普通历史里**（两个官方 zip 分别约 722 MB 和 892 MB，超过 GitHub 单文件 100 MB 限制，而且 1.6 GB 会让 clone 很慢）。第一次使用需要下载：
 
 ```powershell
 python scripts/prepare_dataset.py --dataset clic2020 --download-clic
 ```
 
-也可以使用已经下载好的本地 zip：
+脚本支持并行分块和断点续传；如果中断，重新执行同一条命令即可。也可以使用本地 zip：
 
 ```powershell
 python scripts/prepare_dataset.py --dataset clic2020 `
@@ -114,82 +82,405 @@ python scripts/prepare_dataset.py --dataset clic2020 `
   --archive D:\downloads\CLIC2020Professional_test.zip
 ```
 
-更完整的来源、split 和完整性约定见 [docs/dataset_protocol.md](docs/dataset_protocol.md)。
-
-## 4. BPG 安装
+校验：
 
 ```powershell
-python scripts/install_bpg.py
+# 只有 Kodak 时
+python scripts/check_dataset.py --allow-missing
+
+# Kodak + CLIC 都准备好后
+python scripts/check_dataset.py
 ```
 
-脚本会从 BPG 官方站点下载 `bpg-0.9.8-win64.zip` 到 `tools/bpg/`（该目录被 Git 忽略）。Linux/macOS 请安装 `bpgenc`/`bpgdec` 并放到 `PATH`。
-
-## 5. 一键复现 Week 1（Kodak）
-
-```powershell
-python scripts/reproduce_week1.py
-```
-
-它会按顺序执行：
-
-1. 环境检查；
-2. 准备 Kodak；
-3. 安装 BPG；
-4. BPG 4 个质量点 × 24 张图；
-5. CompressAI Scale Hyperprior 4 个质量点 × 24 张图；
-6. 逐实验计算 PSNR/LPIPS/DISTS/FID/bpp；
-7. 汇总 `results/metrics.csv` 并画 RD 曲线。
-
-快速冒烟测试（只跑 2 张图、只跑 BPG，并自动跳过 FID）：
+### 0.5 跑一个 2 张图的冒烟测试
 
 ```powershell
 python scripts/reproduce_week1.py --limit 2 --skip-learned
 ```
 
-只准备 CLIC、不跑 CLIC 实验：
+它会自动：
 
-```powershell
-python scripts/reproduce_week1.py --prepare-clic --download-clic
+1. 安装 BPG；
+2. 用 BPG 压缩 Kodak 前 2 张图；
+3. 计算 PSNR/LPIPS/DISTS/bpp；
+4. 把结果写到 `results_smoke/`（不会覆盖正式结果）。
+
+看到类似下面的输出就说明环境可用：
+
+```text
+bpg_kodak_q22: compressed 2, skipped 0, mean bpp=...
 ```
 
-常用选项：
-
-| 选项 | 作用 |
-|---|---|
-| `--limit N` | 每个质量点只跑前 N 张图；评测自动跳过 FID，结果写入 `results_smoke/`，不覆盖正式 `results/` |
-| `--overwrite` | 覆盖已有码流/重建图 |
-| `--skip-bpg` | 不跑 BPG |
-| `--skip-learned` | 不跑 CompressAI |
-| `--skip-environment-check` | 跳过环境检查 |
-| `--prepare-clic` | 额外准备 CLIC2020 test |
-| `--download-clic` | 与 `--prepare-clic` 搭配，下载 1.6 GB 官方压缩包 |
-
-## 6. 分步命令
+### 0.6 跑完整 Kodak 基线
 
 ```powershell
-# 1) 压缩：产生真实码流、重建图和 metadata
+python scripts/reproduce_week1.py
+```
+
+这会跑 BPG 和 CompressAI `bmshj2018-hyperprior` 各 4 个质量点 × 24 张图，并计算全部指标。CPU 上完整评测通常需要十几分钟。
+
+结果：
+
+- [results/metrics.csv](results/metrics.csv)：每个实验一行；
+- [results/metrics.json](results/metrics.json)：完整 summary；
+- [results/rd_curves/rd_curves.png](results/rd_curves/rd_curves.png)：RD / rate-perception 曲线。
+
+---
+
+## 1. 这个仓库的职责划分
+
+```text
+models/       压缩器适配层：产生真实码流和重建图
+evaluation/   指标层：只根据原图、重建图、码流文件计算
+scripts/      统一命令行入口
+configs/      数据集、指标、实验配置
+experiments/  本地实验产物（码流、重建图、metadata），不提交
+results/      汇总指标和曲线，只提交小文件
+docs/         协议、数据说明、实验日志、外部模型接入说明
+```
+
+关键原则：**压缩器可以变，评测协议不能变**。
+
+---
+
+## 2. 数据说明：哪些在仓库里，哪些不在
+
+| 数据 | 是否提交 Git | 位置/获取方式 |
+|---|---|---|
+| Kodak 24 张 | **是**，约 15 MB | 克隆后直接在 `data/kodak/` |
+| CLIC2020 test 428 张 | 否，约 1.6 GB | 运行 `prepare_dataset.py --dataset clic2020 --download-clic` |
+| CLIC 官方 zip | 否，单文件 >100 MB | 下载后放在 `data/clic2020/_downloads/`，不提交 |
+| 论文模型权重 | 否 | 由各论文仓库自行下载 |
+| 实验码流/重建图 | 否 | `experiments/` |
+| 汇总指标/RD 曲线 | 是，小文件 | `results/metrics.*`、`results/rd_curves/` |
+
+为什么 CLIC 不直接上传：
+
+1. GitHub 普通 Git 对单个文件有 100 MB 限制，两个官方 zip 都超限；
+2. 428 张原图约 1.6 GB，直接放进 Git 历史会让所有人的 clone 很慢；
+3. Git LFS 免费额度通常只有 1 GB，也不够完整 test set。
+
+`configs/dataset_manifest.json` 记录了官方压缩包的 SHA256、字节数和实际图像数量，下载后可核对。如果小组需要完全离线，建议把两个 zip 放到 GitHub Release 或网盘，而不是 Git 历史。
+
+数据协议详见 [docs/dataset_protocol.md](docs/dataset_protocol.md)。
+
+---
+
+## 3. 环境说明
+
+锁定版本见 `requirements.txt`，完整快照见 `requirements.lock.txt`。参考环境：
+
+- Python 3.12.10
+- NumPy 1.26.4
+- PyTorch 2.15.0（CPU wheel）
+- torchvision 0.29.2
+- CompressAI 1.2.8
+- lpips 0.1.4
+- DISTS-pytorch 0.1
+- pytorch-fid 0.3.0
+- BPG 0.9.8
+
+### 3.1 CPU 与 CUDA
+
+本仓库的 `.venv` 是 **CPU 参考环境**，目的是让四个人得到尽量一致的指标。
+
+- 论文模型可以在自己的 CUDA 环境里跑推理；
+- 把重建图和真实码流交给本仓库评测；
+- 不要为了跑某个模型，直接把不同版本的 PyTorch/NumPy 装进评测 `.venv`，否则指标可能漂移。
+
+当前机器有 4 GB 显存的 RTX 3050；如果要跑大模型，显存可能不够，建议调小 batch/crop，或使用 CPU。
+
+### 3.2 Linux / macOS
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python scripts/check_environment.py
+```
+
+`compressai` 需要 C++ 编译器：
+
+- Ubuntu/Debian：`sudo apt install build-essential`
+- macOS：`xcode-select --install`
+
+BPG 需要系统安装 `bpgenc`/`bpgdec` 并放在 `PATH`；Windows 用 `scripts/install_bpg.py` 自动下载。
+
+---
+
+## 4. 拉到论文代码后怎么操作（最重要）
+
+### 4.1 先分清两个环境
+
+| 环境 | 用途 | 依赖 |
+|---|---|---|
+| 本仓库 `.venv` | 统一评测 | 固定版本，不要随意改 |
+| 论文自己的环境 | 跑模型、编码/解码 | 论文要求什么就装什么 |
+
+推荐流程：
+
+```text
+论文环境：跑模型 → 输出 reconstructions/ 和 bitstreams/
+本仓库环境：读取这两个目录 → 计算 PSNR/LPIPS/DISTS/FID/bpp
+```
+
+### 4.2 论文代码需要输出什么
+
+最少需要：
+
+```text
+reconstructions/
+├── kodim01.png
+├── kodim02.png
+└── ...
+
+bitstreams/            # 可选，但没有它就不能算合规 bpp
+├── kodim01.bin
+├── kodim02.bin
+└── ...
+```
+
+要求：
+
+- 文件名 stem 必须与数据集一致（Kodak 是 `kodim01` … `kodim24`）；
+- 重建图必须是 RGB、8-bit PNG，尺寸与原图完全一致；
+- 不要 resize、crop 或转颜色空间；
+- 码流文件必须是解码器实际需要的完整字节；如果模型需要多条流或辅助信息，请打包成一个自描述容器，并把容器头计入 bpp。
+
+### 4.3 最快路径：`evaluate_external.py`
+
+假设论文代码输出：
+
+```text
+D:\paper\results\kodak\recon\kodim01.png ...
+D:\paper\results\kodak\bitstreams\kodim01.bin ...
+```
+
+回到本仓库，激活 `.venv`，执行：
+
+```powershell
+python scripts/evaluate_external.py `
+  --name mycodec_kodak_q1 `
+  --dataset kodak `
+  --reconstructions D:\paper\results\kodak\recon `
+  --bitstreams D:\paper\results\kodak\bitstreams `
+  --codec mycodec `
+  --quality 1
+```
+
+输出：
+
+```text
+results/mycodec_kodak_q1/per_image.csv
+results/mycodec_kodak_q1/summary.json
+results/metrics.csv          # 自动追加/更新这一行
+```
+
+如果论文代码只输出重建图、没有码流：
+
+```powershell
+python scripts/evaluate_external.py `
+  --name mycodec_kodak_q1 `
+  --dataset kodak `
+  --reconstructions D:\paper\results\kodak\recon `
+  --codec mycodec `
+  --quality 1
+```
+
+这时会计算 PSNR/LPIPS/DISTS/FID，但 **bpp 为空**，因为协议要求真实码流，不能拿熵估计代替。要做完整压缩评测，必须回到论文代码里导出真实码流。
+
+在 CLIC 上评测：
+
+```powershell
+python scripts/evaluate_external.py `
+  --name mycodec_clic_q1 `
+  --dataset clic2020_test `
+  --reconstructions D:\paper\results\clic\recon `
+  --bitstreams D:\paper\results\clic\bitstreams `
+  --codec mycodec `
+  --quality 1
+```
+
+### 4.4 完整路径：标准 experiment 目录 + `evaluate.py`
+
+如果你希望结果目录和仓库自带实验完全一致，可以整理成：
+
+```text
+experiments/mycodec/quality_1/
+├── bitstreams/
+│   └── kodim01.bin
+├── reconstructions/
+│   └── kodim01.png
+└── metadata/
+    └── kodim01.json
+```
+
+`metadata/kodim01.json` 最小示例：
+
+```json
+{
+  "experiment": "mycodec",
+  "run_name": "mycodec_q1",
+  "dataset": "kodak",
+  "codec": "mycodec",
+  "codec_version": "paper-commit",
+  "quality": 1,
+  "image": "kodim01.png",
+  "width": 768,
+  "height": 512,
+  "bitstream_file": "experiments/mycodec/quality_1/bitstreams/kodim01.bin",
+  "bitstream_bytes": 123456,
+  "bpp": 2.51,
+  "protocol_version": "2026-12-05.1",
+  "model_weights_sha256": "..."
+}
+```
+
+然后：
+
+```powershell
+python scripts/evaluate.py `
+  --experiment experiments/mycodec/quality_1 `
+  --dataset data/kodak
+```
+
+注意：`evaluate.py` 会重新读取真实码流文件大小计算 bpp，不会盲信 metadata 里的 `bpp`。
+
+### 4.5 推荐路径：在 `models/` 写适配器
+
+如果论文代码依赖与本仓库兼容，可以继承 `models/base.py` 的 `BaseCodec`：
+
+```python
+from models.base import BaseCodec, CompressedImage
+
+class MyCodec(BaseCodec):
+    name = "mycodec"
+
+    def compress(self, image_path):
+        # 1) 用论文模型编码，得到真实码流 bytes
+        # 2) 解码得到 HxWx3 uint8 RGB
+        return CompressedImage(
+            bitstream=bitstream_bytes,
+            reconstruction=reconstruction,
+            metadata={
+                "codec": self.name,
+                "codec_version": "paper-commit",
+                "quality": self.quality,
+                "model_weights_sha256": "...",
+            },
+        )
+```
+
+在 `models/__init__.py` 注册后，用配置文件驱动：
+
+```powershell
+python scripts/run_compression.py --config configs/experiments/mycodec.yaml
+python scripts/evaluate.py --experiment experiments/mycodec/quality_1 --dataset data/kodak
+```
+
+更详细的接入约定见 [docs/model_integration.md](docs/model_integration.md)。
+
+### 4.6 接入前检查清单
+
+- [ ] 重建图文件名 stem 与数据集一致；
+- [ ] 重建图是 RGB uint8 PNG，宽高与原图一致；
+- [ ] 码流是解码器实际需要的完整字节；
+- [ ] 多条 latent 流/辅助信息全部计入 bpp；
+- [ ] 记录了论文仓库 URL、commit、模型权重 SHA256；
+- [ ] 记录了 PyTorch/CUDA/设备；
+- [ ] 用 `evaluate_external.py` 或 `evaluate.py` 能重复跑出相同数字。
+
+---
+
+## 5. 已跑通的基线结果（Kodak，24 张）
+
+| 实验 | bpp | PSNR | LPIPS | DISTS | FID |
+|---|---:|---:|---:|---:|---:|
+| BPG q22 | 1.9297 | 41.48 | 0.0310 | 0.0310 | 3.29 |
+| BPG q27 | 1.1997 | 38.26 | 0.0561 | 0.0534 | 8.21 |
+| BPG q32 | 0.6847 | 34.86 | 0.1046 | 0.0878 | 18.86 |
+| BPG q37 | 0.3516 | 31.59 | 0.1906 | 0.1331 | 39.87 |
+| CompressAI q1 | 0.1327 | 27.58 | 0.3761 | 0.2285 | 100.79 |
+| CompressAI q2 | 0.2103 | 29.19 | 0.2989 | 0.1918 | 72.91 |
+| CompressAI q3 | 0.3213 | 30.96 | 0.2284 | 0.1587 | 51.06 |
+| CompressAI q4 | 0.4798 | 32.83 | 0.1641 | 0.1283 | 36.57 |
+
+说明：
+
+- BPG 是成熟传统编码器，且使用 4:4:4；`bmshj2018-hyperprior` 是较早的学习型实现，quality 1–4 偏低码率。**这不是“学习型压缩不如传统编码”的研究结论**。
+- Kodak 只有 24 张图，FID 方差很大，只适合 sanity check；稳健结论用 CLIC2020 test 428 张。
+- 完整数字见 [results/metrics.csv](results/metrics.csv)，逐图数字在 `results/<run>/per_image.csv`。
+
+---
+
+## 6. 评测协议摘要
+
+完整协议见 [docs/metric_protocol.md](docs/metric_protocol.md)。
+
+- 颜色：RGB，8-bit uint8，`[0,255]`；
+- 不 resize、不 crop；原图与重建图必须同尺寸；
+- PSNR：`data_range=255`，逐图计算后算术平均；
+- LPIPS：`lpips==0.1.4`，AlexNet，输入 `[-1,1]`；
+- DISTS：`DISTS-pytorch==0.1`，VGG16，输入 `[0,1]`；
+- FID：`pytorch-fid==0.3.0`，InceptionV3 pool3 2048 维，集合级指标；
+- bpp：`8 × 真实码流文件字节数 / (原图 W × H)`。
+
+bpp 特别约定：
+
+- 所有解码必需内容都计入：容器头、JSON 元数据、超先验/辅助流、padding 后实际编码的像素；
+- 不允许用熵模型估计值替代真实文件大小；
+- 不允许只统计 payload 而漏掉容器头。
+
+---
+
+## 7. 命令速查
+
+### 环境与数据
+
+```powershell
+python scripts/check_environment.py
+python scripts/check_dataset.py --allow-missing
+python scripts/check_dataset.py
+python scripts/prepare_dataset.py --dataset kodak
+python scripts/prepare_dataset.py --dataset clic2020 --download-clic
+python scripts/install_bpg.py
+```
+
+### 压缩与评测
+
+```powershell
+# BPG
 python scripts/run_compression.py --config configs/experiments/bpg.yaml
+
+# CompressAI Scale Hyperprior
 python scripts/run_compression.py --config configs/experiments/compressai_hyperprior.yaml
 
-# 2) 评测单个实验目录
-python scripts/evaluate.py `
-  --experiment experiments/bpg_kodak/quality_22 `
-  --dataset data/kodak
+# 标准 experiment 目录
+python scripts/evaluate.py --experiment experiments/bpg_kodak/quality_22 --dataset data/kodak
 
-# 3) 汇总并画 RD 曲线
+# 外部论文输出（推荐给论文代码）
+python scripts/evaluate_external.py --name mycodec_kodak_q1 --dataset kodak `
+  --reconstructions D:\paper\recon --bitstreams D:\paper\bitstreams --codec mycodec --quality 1
+
+# RD 曲线 / 一致性比较
 python scripts/plot_rd_curve.py --results results/metrics.csv
-
-# 4) 比较两位成员的逐图结果
-python scripts/compare_metrics.py `
-  --a results/bpg_kodak_q22/per_image.csv `
-  --b D:\path\to\another_member\per_image.csv
+python scripts/compare_metrics.py --a results/bpg_kodak_q22/per_image.csv --b other.csv
 ```
 
-`evaluate.py` 默认计算 PSNR、LPIPS、DISTS 和 FID；bpp 始终按真实文件大小计算。若只想要逐图指标，可加 `--metrics psnr,lpips,dists` 跳过 FID。
+### 一键复现与测试
 
-接入从论文仓库拉下来的算法代码前，先阅读 [docs/model_integration.md](docs/model_integration.md)：核心是算法环境与评测环境分离，并把真实码流、重建图和 metadata 整理成统一目录。
+```powershell
+python scripts/reproduce_week1.py
+python scripts/reproduce_week1.py --limit 2 --skip-learned
+python -m unittest discover -s tests -v
+```
 
-## 7. 输出结构
+`--limit` 的结果写入 `results_smoke/`，不会覆盖正式 `results/`。
+
+---
+
+## 8. 输出结构
 
 ```text
 experiments/
@@ -214,24 +505,98 @@ results/
     └── rd_fid.png
 ```
 
-每个 metadata JSON 至少记录：图像、宽高、codec、quality、真实码流字节数、bpp、编码/解码命令或模型标识、软件版本。每个 `experiment.json` 还记录 Git commit、配置快照、设备与运行时间。
+`experiments/` 下的码流和重建图不提交 Git；`results/` 只提交汇总 CSV/JSON 和小曲线图。
 
-## 8. 评测协议摘要
+---
 
-完整协议见 [docs/metric_protocol.md](docs/metric_protocol.md)。关键约定：
+## 9. Git 协作
 
-- RGB、`uint8`、`[0,255]`；不 resize、不 crop，原图与重建图必须同尺寸。
-- PSNR：`data_range=255`，逐图计算后取算术平均。
-- LPIPS：`lpips==0.1.4`，AlexNet，输入 `[-1,1]`。
-- DISTS：`DISTS-pytorch==0.1`，VGG16，输入 `[0,1]`。
-- FID：`pytorch-fid==0.3.0`，InceptionV3 pool3 2048 维，集合级指标。
-- bpp：`8 × 真实码流文件字节数 / (原图 W × H)`；容器头、JSON 元数据、padding 后的像素都计入码流。
-- 不使用熵模型估计值替代真实码流大小。
+- `main`：稳定版本；
+- `dev`：集成分支；
+- `feature/<name>`：个人功能分支，通过 Pull Request 合并。
 
-## 9. 目录结构
+提交前确认身份：
+
+```powershell
+git config user.name
+git config user.email
+```
+
+**不要提交**：
+
+- `.venv/`；
+- `data/clic2020/test/`、`data/clic2020/_downloads/`；
+- `experiments/` 下的码流、重建图、metadata；
+- `tools/` 下的 BPG 二进制；
+- 模型权重（`*.pt`、`*.pth`、`*.ckpt`、`*.onnx`）。
+
+**会提交**：
+
+- 代码、配置、文档、测试；
+- Kodak 24 张图（15 MB）；
+- `configs/dataset_manifest.json`；
+- `results/metrics.csv`、`results/metrics.json`、`results/rd_curves/*.png`。
+
+---
+
+## 10. 常见问题
+
+### `compressai` 编译报 “Microsoft Visual C++ 14.0 or greater is required”
+
+安装 Visual Studio 2022 Build Tools 的 C++ 工作负载，然后：
+
+```powershell
+.\scripts\build_compressai_windows.bat
+pip install -r requirements.txt
+```
+
+### `bpgenc not found`
+
+```powershell
+python scripts/install_bpg.py
+```
+
+或把 `bpgenc`/`bpgdec` 放到 `PATH`。
+
+### CLIC 下载很慢或中断
+
+脚本支持并行分块和断点续传，重新执行同一条命令即可：
+
+```powershell
+python scripts/prepare_dataset.py --dataset clic2020 --download-clic --connections 8
+```
+
+如果官方源持续不稳定，可以用下载工具拿到两个 zip，再用 `--archive`。
+
+### FID 很慢或结果不稳定
+
+- FID 每次都要加载 InceptionV3；
+- Kodak 24 张图的 FID 只能做 sanity check；
+- 快速测试用 `--limit`，脚本会自动跳过 FID；
+- 稳健的集合级结论用 CLIC2020 test 428 张。
+
+### 原图与重建图尺寸不一致
+
+评测会直接报错，不会静默 resize。请检查论文代码是否做了 padding/crop，并确保输出回到原图尺寸。
+
+### 我只想算 PSNR/LPIPS/DISTS，不想算 FID
+
+```powershell
+python scripts/evaluate_external.py ... --metrics psnr,lpips,dists
+```
+
+或对 `evaluate.py` 使用 `--metrics psnr,lpips,dists`。
+
+### 可以让论文模型用 GPU 吗
+
+可以，但建议在论文自己的 CUDA 环境里跑推理；本仓库评测环境保持 CPU 参考。这样指标最稳定。
+
+---
+
+## 11. 目录结构
 
 ```text
-project1/
+image-compression-test/
 ├── README.md
 ├── CLAUDE.md
 ├── requirements.txt
@@ -240,12 +605,14 @@ project1/
 ├── .gitignore
 ├── configs/
 │   ├── dataset.yaml
-│   ├── metrics.yaml
 │   ├── dataset_manifest.json
+│   ├── metrics.yaml
 │   └── experiments/
 │       ├── bpg.yaml
 │       └── compressai_hyperprior.yaml
-├── data/                      # 本地数据，不提交
+├── data/
+│   ├── kodak/                 # 24 张，随仓库提交
+│   └── clic2020/              # 本地下载，不提交
 ├── models/
 │   ├── base.py
 │   ├── bpg.py
@@ -268,85 +635,37 @@ project1/
 │   ├── build_compressai_windows.bat
 │   ├── run_compression.py
 │   ├── evaluate.py
+│   ├── evaluate_external.py
 │   ├── plot_rd_curve.py
 │   ├── compare_metrics.py
 │   └── reproduce_week1.py
 ├── tests/
 │   └── test_metrics.py
-├── experiments/               # 本地实验产物，不提交
+├── experiments/               # 本地，不提交
 ├── results/                   # 只提交汇总和曲线
 ├── tools/                     # BPG 二进制，不提交
 └── docs/
     ├── metric_protocol.md
     ├── dataset_protocol.md
     ├── experiment_log.md
+    ├── model_integration.md
     └── week1_checklist.md
 ```
 
-## 10. 测试
+---
 
-```powershell
-python -m unittest discover -s tests -v
-```
+## 12. Week 1 验收状态
 
-测试覆盖 PSNR 已知值、bpp 公式、GIC1 容器往返与截断检测、PNG 读写。
+见 [docs/week1_checklist.md](docs/week1_checklist.md)。当前仓库已完成：
 
-## 11. Git 协作
+- Kodak 24 张、CLIC2020 test 428 张准备与校验；
+- PSNR、LPIPS、DISTS、FID、bpp；
+- BPG 参考 RD；
+- CompressAI 学习型基线；
+- 统一命令、外部模型接入入口、单元测试和协议文档。
 
-建议分支：
+仍需全组完成：
 
-- `main`：稳定、经过验证的版本；
-- `dev`：日常集成分支；
-- `feature/<name>`：个人功能分支，通过 Pull Request 合并。
-
-提交前确认 Git 身份是本人：
-
-```powershell
-git config user.name
-git config user.email
-```
-
-不要提交：
-
-- `data/` 下的数据集；
-- `experiments/` 下的码流、重建图、metadata；
-- `tools/` 下的 BPG 二进制；
-- `.venv/`、模型权重、缓存。
-
-## 12. 常见问题
-
-### `compressai` 编译时报 “Microsoft Visual C++ 14.0 or greater is required”
-
-安装 Visual Studio 2022 Build Tools 的 C++ 工作负载，然后运行：
-
-```powershell
-.\scripts\build_compressai_windows.bat
-```
-
-### `bpgenc not found`
-
-```powershell
-python scripts/install_bpg.py
-```
-
-或把 `bpgenc`/`bpgdec` 放到 `PATH`。
-
-### FID 很慢或结果不稳定
-
-- FID 每次都要加载 InceptionV3；24 张 Kodak 图的 FID 方差很大，只适合做 sanity check。
-- 快速冒烟测试用 `--limit`，评测脚本会自动跳过 FID。
-- 想要稳健的集合级结论，使用完整 CLIC2020 test（428 张）。
-
-### 学习型基线很慢
-
-默认是 CPU 参考环境；24 张 Kodak × 4 个质量点通常几分钟量级。若要 GPU，按第 2 节切换 torch 并在配置中设置 `device: cuda`，同时记录设备。
-
-### 结果和别人不一致
-
-先运行：
-
-```powershell
-python scripts/compare_metrics.py --a ... --b ...
-```
-
-依次核对 Git commit、模型权重/质量点、设备、预处理和 bpp 容器边界。协议版本记录在每份 `summary.json` 中。
+- 四篇论文的阅读笔记与数据流图；
+- 四人分别运行同一命令并比较逐图数字；
+- 确定 A/B/C/D 方向分工。

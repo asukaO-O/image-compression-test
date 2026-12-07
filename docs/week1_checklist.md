@@ -1,7 +1,7 @@
 # Week 1 验收清单
 
 更新日期：2026-12-07
-代码提交：`a9aede4`（Week 1 evaluation pipeline、结果与依赖锁定）
+代码提交：以 `git log -1` 为准（Week 1 evaluation pipeline、CLIC 数据与外部接入）
 
 本文件区分“代码仓库已经完成并验证”的内容，以及“仍需全组共同完成”的内容。不要把计划当成已实现成果。
 
@@ -19,6 +19,7 @@
 - [x] BPG 0.9.8 适配器：`bpgenc`/`bpgdec`、4 个质量点、真实 `.bpg` 码流
 - [x] CompressAI `bmshj2018-hyperprior` 基线：4 个质量点、GIC1 自描述容器
 - [x] 统一命令：`run_compression.py` / `evaluate.py` / `plot_rd_curve.py`
+- [x] 外部论文输出入口：`evaluate_external.py`
 - [x] 一键复现：`scripts/reproduce_week1.py`
 - [x] 交叉验收辅助：`scripts/compare_metrics.py`
 - [x] 单元测试：PSNR 已知值、bpp 公式、GIC1 容器往返/截断、PNG 读写

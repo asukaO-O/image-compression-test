@@ -19,8 +19,12 @@ tools/
 *.part
 
 # Data and large artifacts
+# Kodak is small (15 MB) and intentionally committed so every member has a
+# ready test set. CLIC2020 test is 1.6 GB; use scripts/prepare_dataset.py.
 data/*
-!data/**/.gitkeep
+!data/kodak/
+!data/kodak/*.png
+!data/kodak/.gitkeep
 experiments/*
 !experiments/**/.gitkeep
 checkpoints/

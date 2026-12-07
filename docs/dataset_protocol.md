@@ -1,12 +1,13 @@
 # 数据集协议
 
-数据本身不提交到 Git。数据集目录被 `.gitignore` 排除；可复现的信息记录在 `configs/dataset_manifest.json`。
+Kodak 24 张图约 15 MB，随仓库提交，克隆后即可使用。CLIC2020 test 完整 428 张约 1.6 GB，不放入 Git 普通历史；数据下载脚本和 SHA256 manifest 已提供。
 
 ## 1. Kodak
 
 | 项目 | 约定 |
 |---|---|
 | 本地目录 | `data/kodak/` |
+| 是否提交 Git | 是，24 张约 15 MB |
 | 文件数 | 24 |
 | 文件名 | `kodim01.png` … `kodim24.png`（保持官方名） |
 | 来源 | `https://r0k.us/graphics/kodak/kodak/kodimNN.png` |
@@ -36,7 +37,8 @@ python scripts/prepare_dataset.py --dataset kodak
 | 项目 | 约定 |
 |---|---|
 | 本地目录 | `data/clic2020/test/` |
-| 下载缓存 | `data/clic2020/_downloads/`（不参与评测） |
+| 是否提交 Git | 否，约 1.6 GB；使用下载脚本 |
+| 下载缓存 | `data/clic2020/_downloads/`（不参与评测，不提交） |
 | 文件数 | 428（完整 test split） |
 | Split | 只使用官方 **test**；不得混入 validation 或 train |
 | 处理 | 保留原始分辨率；评测时逐图读取 |
