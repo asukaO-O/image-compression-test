@@ -1,7 +1,7 @@
 # Week 1 验收清单
 
-更新日期：2026-12-05
-代码提交：`a8e66e2`（Week 1 evaluation pipeline and Kodak baselines）
+更新日期：2026-12-07
+代码提交：`a9aede4`（Week 1 evaluation pipeline、结果与依赖锁定）
 
 本文件区分“代码仓库已经完成并验证”的内容，以及“仍需全组共同完成”的内容。不要把计划当成已实现成果。
 
@@ -28,11 +28,9 @@
 ## B. 本机数据与实验
 
 - [x] Kodak：24 张图，位于 `data/kodak/`
-- [ ] CLIC2020 test：准备脚本已完成；官方源在本机下载到约 1.0 GB 后停滞，尚未达到 428 张。已完成的分块会保留，可断点续传：
-  ```powershell
-  python scripts/prepare_dataset.py --dataset clic2020 --download-clic --connections 8
-  ```
-  以 `configs/dataset_manifest.json` 中实际 `count` 为准；完成前不要把 CLIC 结果写进正式曲线。
+- [x] CLIC2020 test：428 张图，1.62 GB；178 mobile + 250 professional，`scripts/check_dataset.py` 完整性校验通过
+  - 官方压缩包 SHA256 与实际数量记录在 `configs/dataset_manifest.json`
+  - 数据本身不提交 Git；换机器后重新运行 `python scripts/prepare_dataset.py --dataset clic2020 --download-clic` 即可
 - [x] BPG 参考 RD：4 个质量点 × 24 张图
 - [x] CompressAI 学习型基线：4 个质量点 × 24 张图
 - [x] `results/metrics.csv`、`results/metrics.json`、逐图 CSV、RD 曲线

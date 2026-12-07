@@ -29,6 +29,9 @@ python scripts/prepare_dataset.py --dataset kodak
 - Mobile test：`https://data.vision.ee.ethz.ch/cvl/clic/test/CLIC2020Mobile_test.zip`（约 722 MB）
 - Professional test：`https://data.vision.ee.ethz.ch/cvl/clic/test/CLIC2020Professional_test.zip`（约 892 MB）
 - 合并后共 **428** 张图（官方 test split）
+  - 实际组成：Mobile 178 张 + Professional 250 张
+  - 本地已校验：428 张，约 1.62 GB
+  - 两个官方压缩包的字节数与 SHA256 记录在 `configs/dataset_manifest.json`
 
 | 项目 | 约定 |
 |---|---|

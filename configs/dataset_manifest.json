@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T03:59:13.656346+00:00",
+  "generated_at": "2026-12-07T13:09:59.599237+00:00",
   "datasets": {
     "kodak": {
       "source": "https://r0k.us/graphics/kodak/kodak/kodimNN.png",
@@ -152,6 +152,27 @@
           "sha256": "1071c68372cc5a01435c2c225a5cf7d4bb803846ec08bb6b3d6721b156d7cb96"
         }
       }
+    },
+    "clic2020_test": {
+      "count": 428,
+      "total_bytes": 1615396634,
+      "source": [
+        "https://data.vision.ee.ethz.ch/cvl/clic/test/CLIC2020Mobile_test.zip",
+        "https://data.vision.ee.ethz.ch/cvl/clic/test/CLIC2020Professional_test.zip"
+      ],
+      "expected_count": 428,
+      "archives": [
+        {
+          "file": "CLIC2020Mobile_test.zip",
+          "bytes": 721789976,
+          "sha256": "2025f07a6c652270e534640de4271feef3b3dd3260beed4ac4821064837aa732"
+        },
+        {
+          "file": "CLIC2020Professional_test.zip",
+          "bytes": 891643809,
+          "sha256": "857df244fc2bfa5da28d4c66bf0db16ee99bfc79eb807be8afa89cd507852884"
+        }
+      ]
     }
   }
 }
