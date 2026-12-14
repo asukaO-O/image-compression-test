@@ -117,15 +117,23 @@ def main() -> int:
     parser.add_argument("--fid-batch-size", type=int, default=8)
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--no-progress", action="store_true")
-    args = parser.parse_args()
+    summary, _ = evaluate_run(**vars(parser.parse_args()))
+    update_index(summary)
+    return 0
 
-    metrics = {value.strip().lower() for value in args.metrics.split(",") if value.strip()}
+
+def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
+                 bitstreams=None, limit=None, metrics="psnr,lpips,dists,fid",
+                 device="cpu", fid_batch_size=8, num_workers=0, no_progress=False):
+    """Write one point. The caller owns the aggregate index."""
+
+    metrics = {value.strip().lower() for value in metrics.split(",") if value.strip()}
     unknown = metrics - {"psnr", "lpips", "dists", "fid"}
     if unknown:
         raise ValueError(f"Unknown metrics: {sorted(unknown)}")
 
-    dataset_dir = _resolve_dataset(args.dataset)
-    reconstruction_dir = _resolve(args.reconstructions)
+    dataset_dir = _resolve_dataset(dataset)
+    reconstruction_dir = _resolve(reconstructions)
     if not dataset_dir.is_dir():
         raise FileNotFoundError(f"Dataset directory not found: {dataset_dir}")
     if not reconstruction_dir.is_dir():
@@ -134,10 +142,10 @@ def main() -> int:
     originals = index_images_by_stem(dataset_dir)
     reconstructions = index_images_by_stem(reconstruction_dir)
     stems = sorted(originals)
-    if args.limit is not None:
-        if args.limit <= 0:
+    if limit is not None:
+        if limit <= 0:
             raise ValueError("--limit must be positive.")
-        stems = stems[: args.limit]
+        stems = stems[: limit]
 
     missing = sorted(set(stems) - set(reconstructions))
     if missing:
@@ -145,13 +153,13 @@ def main() -> int:
             f"Missing reconstructions for {len(missing)} images: {', '.join(missing[:10])}"
         )
     extras = sorted(set(reconstructions) - set(stems))
-    if extras and args.limit is None:
+    if extras and limit is None:
         raise ValueError(
             f"Reconstruction directory has {len(extras)} images not in the dataset: "
             f"{', '.join(extras[:10])}"
         )
 
-    bitstream_dir = _resolve(args.bitstreams) if args.bitstreams else None
+    bitstream_dir = _resolve(bitstreams) if bitstreams else None
     bitstreams = None
     if bitstream_dir is not None:
         if not bitstream_dir.is_dir():
@@ -171,10 +179,10 @@ def main() -> int:
             "The protocol requires actual bitstream bytes for bpp."
         )
 
-    run_name = args.name
-    quality = int(args.quality) if str(args.quality).isdigit() else args.quality
+    run_name = name
+    quality = int(quality) if str(quality).isdigit() else quality
     rows = []
-    for stem in tqdm(stems, desc=run_name, unit="image", disable=args.no_progress):
+    for stem in tqdm(stems, desc=run_name, unit="image", disable=no_progress):
         reference = load_image_rgb(originals[stem])
         reconstruction = load_image_rgb(reconstructions[stem])
         require_same_shape(reference, reconstruction)
@@ -182,7 +190,7 @@ def main() -> int:
 
         row = {
             "experiment": run_name,
-            "codec": args.codec,
+            "codec": codec,
             "quality": quality,
             "dataset": dataset_dir.name,
             "image": stem,
@@ -201,24 +209,24 @@ def main() -> int:
         if "psnr" in metrics:
             row["psnr"] = calculate_psnr(reference, reconstruction)
         if "lpips" in metrics:
-            row["lpips"] = calculate_lpips(reference, reconstruction, device=args.device)
+            row["lpips"] = calculate_lpips(reference, reconstruction, device=device)
         if "dists" in metrics:
-            row["dists"] = calculate_dists(reference, reconstruction, device=args.device)
+            row["dists"] = calculate_dists(reference, reconstruction, device=device)
         rows.append(row)
 
     fid_value = None
     fid_samples = None
     if "fid" in metrics:
-        if args.limit is not None:
+        if limit is not None:
             warnings.append("FID skipped because --limit evaluates only a subset.")
         else:
             print("Computing FID...")
             fid_value = calculate_fid(
                 dataset_dir,
                 reconstruction_dir,
-                device=args.device,
-                batch_size=args.fid_batch_size,
-                num_workers=args.num_workers,
+                device=device,
+                batch_size=fid_batch_size,
+                num_workers=num_workers,
             )
             fid_samples = len(originals)
             if fid_samples < 50:
@@ -227,7 +235,7 @@ def main() -> int:
                 )
 
     frame = pd.DataFrame(rows)
-    output_root = _resolve(args.output_dir)
+    output_root = _resolve(output_dir)
     result_dir = output_root / run_name
     result_dir.mkdir(parents=True, exist_ok=True)
     per_image_csv = result_dir / "per_image.csv"
@@ -236,7 +244,7 @@ def main() -> int:
     summary = {
         "experiment": run_name,
         "experiment_path": _relative(result_dir),
-        "codec": args.codec,
+        "codec": codec,
         "quality": quality,
         "dataset": dataset_dir.name,
         "dataset_root": _relative(dataset_dir),
@@ -257,21 +265,27 @@ def main() -> int:
     }
     _write_json(result_dir / "summary.json", summary)
 
-    summary_row = {
-        "experiment": run_name,
-        "codec": args.codec,
-        "quality": quality,
-        "dataset": dataset_dir.name,
-        "images": len(rows),
-        "bpp_mean": summary["metrics"]["bpp_mean"],
-        "psnr_mean": summary["metrics"]["psnr_mean"],
-        "lpips_mean": summary["metrics"]["lpips_mean"],
-        "dists_mean": summary["metrics"]["dists_mean"],
-        "fid": fid_value,
-        "fid_sample_count": fid_samples,
-        "protocol_version": PROTOCOL_VERSION,
-        "created_at": summary["created_at"],
-    }
+    print(
+        f"{run_name}: images={len(rows)} "
+        f"bpp={summary['metrics']['bpp_mean']} "
+        f"psnr={summary['metrics']['psnr_mean']} "
+        f"lpips={summary['metrics']['lpips_mean']} "
+        f"dists={summary['metrics']['dists_mean']} "
+        f"fid={fid_value}"
+    )
+    print(f"Per-image CSV: {per_image_csv}")
+    for warning in warnings:
+        print(f"Warning: {warning}")
+    return summary, frame
+
+
+def update_index(summary):
+    output_root = _resolve(summary["experiment_path"]).parent
+    run_name = summary["experiment"]
+    summary_row = {key: summary[key] for key in ("experiment", "codec", "quality", "dataset", "images")}
+    summary_row.update(summary["metrics"])
+    for key in ("fid_sample_count", "protocol_version", "created_at"):
+        summary_row[key] = summary[key]
 
     global_csv = output_root / "metrics.csv"
     if global_csv.is_file():
@@ -289,20 +303,6 @@ def main() -> int:
         all_summaries = json.loads(global_json.read_text(encoding="utf-8"))
     all_summaries[run_name] = summary
     _write_json(global_json, all_summaries)
-
-    print(
-        f"{run_name}: images={len(rows)} "
-        f"bpp={summary['metrics']['bpp_mean']} "
-        f"psnr={summary['metrics']['psnr_mean']} "
-        f"lpips={summary['metrics']['lpips_mean']} "
-        f"dists={summary['metrics']['dists_mean']} "
-        f"fid={fid_value}"
-    )
-    print(f"Per-image CSV: {per_image_csv}")
-    for warning in warnings:
-        print(f"Warning: {warning}")
-    return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -430,5 +430,221 @@
       "git_branch": "main",
       "git_dirty": true
     }
+  },
+  "msillm_kodak_q3": {
+    "experiment": "msillm_kodak_q3",
+    "experiment_path": "experiments/msillm_kodak/quality_3",
+    "codec": "msillm",
+    "quality": 3,
+    "dataset": "kodak",
+    "dataset_root": "D:\\桌面\\码\\generative_image_compression\\project1\\data\\kodak",
+    "images": 24,
+    "fid_sample_count": 24,
+    "protocol_version": "2026-12-05.1",
+    "metrics": {
+      "bpp_mean": 0.15397813585069445,
+      "psnr_mean": 27.531984975749527,
+      "lpips_mean": 0.07321800974508126,
+      "dists_mean": 0.08093958348035812,
+      "fid": 22.346285265587653
+    },
+    "warnings": [
+      "FID uses only 24 images; treat it as a sanity check, not a robust set-level conclusion."
+    ],
+    "created_at": "2026-12-10T02:15:32.816235+00:00",
+    "environment": {
+      "protocol_version": "2026-12-05.1",
+      "timestamp_utc": "2026-12-10T02:15:32.816235+00:00",
+      "python": "3.12.10",
+      "python_executable": "D:\\桌面\\码\\generative_image_compression\\project1\\.venv\\Scripts\\python.exe",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "packages": {
+        "numpy": "1.26.4",
+        "Pillow": "13.0.0",
+        "PyYAML": "6.0.4",
+        "pandas": "2.2.3",
+        "matplotlib": "3.11.2",
+        "tqdm": "4.70.1",
+        "scipy": "1.17.1",
+        "torch": "2.15.0",
+        "torchvision": "0.29.2",
+        "compressai": "1.2.8",
+        "lpips": "0.1.4",
+        "DISTS-pytorch": "0.1",
+        "pytorch-fid": "0.3.0"
+      },
+      "torch": {
+        "version": "2.15.0+cpu",
+        "cuda_available": false,
+        "cuda_version": null,
+        "device_count": 0
+      },
+      "git_commit": "3f845b78664cff49b0b23fb4ae2fc6b313fff5aa",
+      "git_branch": "main",
+      "git_dirty": true
+    }
+  },
+  "msillm_kodak_q4": {
+    "experiment": "msillm_kodak_q4",
+    "experiment_path": "experiments/msillm_kodak/quality_4",
+    "codec": "msillm",
+    "quality": 4,
+    "dataset": "kodak",
+    "dataset_root": "D:\\桌面\\码\\generative_image_compression\\project1\\data\\kodak",
+    "images": 24,
+    "fid_sample_count": 24,
+    "protocol_version": "2026-12-05.1",
+    "metrics": {
+      "bpp_mean": 0.2966478135850695,
+      "psnr_mean": 29.633981137680035,
+      "lpips_mean": 0.04506189445964992,
+      "dists_mean": 0.061607539653778076,
+      "fid": 13.977537801844221
+    },
+    "warnings": [
+      "FID uses only 24 images; treat it as a sanity check, not a robust set-level conclusion."
+    ],
+    "created_at": "2026-12-10T02:44:16.082671+00:00",
+    "environment": {
+      "protocol_version": "2026-12-05.1",
+      "timestamp_utc": "2026-12-10T02:44:16.082671+00:00",
+      "python": "3.12.10",
+      "python_executable": "D:\\桌面\\码\\generative_image_compression\\project1\\.venv\\Scripts\\python.exe",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "packages": {
+        "numpy": "1.26.4",
+        "Pillow": "13.0.0",
+        "PyYAML": "6.0.4",
+        "pandas": "2.2.3",
+        "matplotlib": "3.11.2",
+        "tqdm": "4.70.1",
+        "scipy": "1.17.1",
+        "torch": "2.15.0",
+        "torchvision": "0.29.2",
+        "compressai": "1.2.8",
+        "lpips": "0.1.4",
+        "DISTS-pytorch": "0.1",
+        "pytorch-fid": "0.3.0"
+      },
+      "torch": {
+        "version": "2.15.0+cpu",
+        "cuda_available": false,
+        "cuda_version": null,
+        "device_count": 0
+      },
+      "git_commit": "3f845b78664cff49b0b23fb4ae2fc6b313fff5aa",
+      "git_branch": "main",
+      "git_dirty": true
+    }
+  },
+  "msillm_kodak_q5": {
+    "experiment": "msillm_kodak_q5",
+    "experiment_path": "experiments/msillm_kodak/quality_5",
+    "codec": "msillm",
+    "quality": 5,
+    "dataset": "kodak",
+    "dataset_root": "D:\\桌面\\码\\generative_image_compression\\project1\\data\\kodak",
+    "images": 24,
+    "fid_sample_count": 24,
+    "protocol_version": "2026-12-05.1",
+    "metrics": {
+      "bpp_mean": 0.4331834581163194,
+      "psnr_mean": 31.03328970361611,
+      "lpips_mean": 0.031999602603415646,
+      "dists_mean": 0.0485911692182223,
+      "fid": 11.608294949967444
+    },
+    "warnings": [
+      "FID uses only 24 images; treat it as a sanity check, not a robust set-level conclusion."
+    ],
+    "created_at": "2026-12-10T02:45:36.192438+00:00",
+    "environment": {
+      "protocol_version": "2026-12-05.1",
+      "timestamp_utc": "2026-12-10T02:45:36.192438+00:00",
+      "python": "3.12.10",
+      "python_executable": "D:\\桌面\\码\\generative_image_compression\\project1\\.venv\\Scripts\\python.exe",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "packages": {
+        "numpy": "1.26.4",
+        "Pillow": "13.0.0",
+        "PyYAML": "6.0.4",
+        "pandas": "2.2.3",
+        "matplotlib": "3.11.2",
+        "tqdm": "4.70.1",
+        "scipy": "1.17.1",
+        "torch": "2.15.0",
+        "torchvision": "0.29.2",
+        "compressai": "1.2.8",
+        "lpips": "0.1.4",
+        "DISTS-pytorch": "0.1",
+        "pytorch-fid": "0.3.0"
+      },
+      "torch": {
+        "version": "2.15.0+cpu",
+        "cuda_available": false,
+        "cuda_version": null,
+        "device_count": 0
+      },
+      "git_commit": "3f845b78664cff49b0b23fb4ae2fc6b313fff5aa",
+      "git_branch": "main",
+      "git_dirty": true
+    }
+  },
+  "msillm_kodak_q6": {
+    "experiment": "msillm_kodak_q6",
+    "experiment_path": "experiments/msillm_kodak/quality_6",
+    "codec": "msillm",
+    "quality": 6,
+    "dataset": "kodak",
+    "dataset_root": "D:\\桌面\\码\\generative_image_compression\\project1\\data\\kodak",
+    "images": 24,
+    "fid_sample_count": 24,
+    "protocol_version": "2026-12-05.1",
+    "metrics": {
+      "bpp_mean": 0.7100050184461805,
+      "psnr_mean": 33.212035577746754,
+      "lpips_mean": 0.018014220870099962,
+      "dists_mean": 0.03344986836115519,
+      "fid": 6.650333308172094
+    },
+    "warnings": [
+      "FID uses only 24 images; treat it as a sanity check, not a robust set-level conclusion."
+    ],
+    "created_at": "2026-12-10T03:12:06.640324+00:00",
+    "environment": {
+      "protocol_version": "2026-12-05.1",
+      "timestamp_utc": "2026-12-10T03:12:06.640324+00:00",
+      "python": "3.12.10",
+      "python_executable": "D:\\桌面\\码\\generative_image_compression\\project1\\.venv\\Scripts\\python.exe",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "packages": {
+        "numpy": "1.26.4",
+        "Pillow": "13.0.0",
+        "PyYAML": "6.0.4",
+        "pandas": "2.2.3",
+        "matplotlib": "3.11.2",
+        "tqdm": "4.70.1",
+        "scipy": "1.17.1",
+        "torch": "2.15.0",
+        "torchvision": "0.29.2",
+        "compressai": "1.2.8",
+        "lpips": "0.1.4",
+        "DISTS-pytorch": "0.1",
+        "pytorch-fid": "0.3.0"
+      },
+      "torch": {
+        "version": "2.15.0+cpu",
+        "cuda_available": false,
+        "cuda_version": null,
+        "device_count": 0
+      },
+      "git_commit": "3f845b78664cff49b0b23fb4ae2fc6b313fff5aa",
+      "git_branch": "main",
+      "git_dirty": true
+    }
   }
 }

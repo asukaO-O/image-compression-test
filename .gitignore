@@ -8,6 +8,7 @@ __pycache__/
 
 # Virtual environments and secrets
 .venv/
+.venv-*/
 venv/
 .env
 .env.*
@@ -24,7 +25,6 @@ tools/
 data/*
 !data/kodak/
 !data/kodak/*.png
-!data/kodak/.gitkeep
 experiments/*
 !experiments/**/.gitkeep
 checkpoints/
@@ -41,7 +41,6 @@ weights/
 # Outputs: keep the small summary and RD figures, ignore raw experiment results
 results_smoke/
 results/*
-!results/.gitkeep
 !results/metrics.csv
 !results/metrics.json
 !results/rd_curves/

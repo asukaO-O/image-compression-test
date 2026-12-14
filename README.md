@@ -4,6 +4,8 @@
 
 > 给同一组原图、同一组重建图和同一份真实码流，用同一条命令得到一致的 PSNR、LPIPS、DISTS、FID 和 bpp。
 
+各研究方向的推理、专项分析和测试分别放在 `directions/` 下。选定方向后，只需在该目录下保留对应的一个子目录。入口和命令见[方向选择与公共评测](docs/week6_reproduction.md)。
+
 仓库地址：
 
 ```text
@@ -117,13 +119,43 @@ bpg_kodak_q22: compressed 2, skipped 0, mean bpp=...
 python scripts/reproduce_week1.py
 ```
 
-这会跑 BPG 和 CompressAI `bmshj2018-hyperprior` 各 4 个质量点 × 24 张图，并计算全部指标。CPU 上完整评测通常需要十几分钟。
+这会跑 BPG 和 CompressAI `bmshj2018-hyperprior` 各 4 个质量点 × 24 张图，并计算全部指标。CPU 上完整评测通常需要十几分钟。`bmshj2018-hyperprior` 对应 Ballé 等人的 Scale Hyperprior（ICLR 2018）。
 
 结果：
 
 - [results/metrics.csv](results/metrics.csv)：每个实验一行；
 - [results/metrics.json](results/metrics.json)：完整 summary；
 - [results/rd_curves/rd_curves.png](results/rd_curves/rd_curves.png)：RD / rate-perception 曲线。
+
+### 0.7 复现 Kodak MS-ILLM 基线
+
+MS-ILLM（Muckley 等，ICML 2023）使用 NeuralCompression 发布的 q3–q6 权重。用独立的 Python 3.10 环境运行编解码，用主 `.venv` 运行统一评测。模型权重采用 CC BY-NC 4.0。[原论文](https://proceedings.mlr.press/v202/muckley23a.html) · [权重许可](https://github.com/facebookresearch/NeuralCompression/blob/main/WEIGHTS_LICENSE)
+
+```powershell
+py -3.10 -m venv .venv-msillm
+$msillmPython = ".\.venv-msillm\Scripts\python.exe"
+& $msillmPython -m pip install --upgrade pip
+& $msillmPython -m pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cpu
+& $msillmPython -m pip install numpy==1.26.4
+.\scripts\build_compressai_windows.bat .venv-msillm
+& $msillmPython -m pip install neuralcompression==0.3.0
+& $msillmPython -m pip check
+```
+
+Windows 构建 CompressAI 需要安装 Visual Studio 2022 的 C++ 桌面开发组件。首次运行会获取缺少的权重，每个约 726 MB。已有权重时，可按 [实验日志](docs/experiment_log.md) 的文件名和 SHA256 核对后，放进项目内的 `.cache/torch/hub/checkpoints/`。
+
+```powershell
+& $msillmPython scripts/msillm_compress.py --dataset data/kodak --output experiments/msillm_kodak --qualities 3,4,5,6 --torch-hub-dir .cache/torch/hub
+
+foreach ($quality in 3,4,5,6) {
+    .\.venv\Scripts\python.exe scripts/evaluate.py --experiment "experiments/msillm_kodak/quality_$quality" --dataset data/kodak
+    if ($LASTEXITCODE -ne 0) { throw "MS-ILLM q$quality evaluation failed." }
+}
+
+.\.venv\Scripts\python.exe scripts/plot_rd_curve.py --results results/metrics.csv --dataset kodak
+```
+
+MS-ILLM 的 bpp 按完整 MSI1 文件计入，包括两路熵编码数据、文件头及解码元数据。解码需要同质量点的模型权重。MSI1 使用 Python pickle，解码时只读取自己生成的码流。Kodak 全集有 24 张图，FID 用作流程检查。
 
 ---
 
@@ -412,6 +444,17 @@ python scripts/evaluate.py --experiment experiments/mycodec/quality_1 --dataset 
 - Kodak 只有 24 张图，FID 方差很大，只适合 sanity check；稳健结论用 CLIC2020 test 428 张。
 - 完整数字见 [results/metrics.csv](results/metrics.csv)，逐图数字在 `results/<run>/per_image.csv`。
 
+### MS-ILLM（q3–q6）
+
+| 质量点 | 目标 bpp | 实测 bpp | PSNR (dB) | LPIPS | DISTS | FID |
+|---|---:|---:|---:|---:|---:|---:|
+| q3 | 0.14 | 0.1540 | 27.5320 | 0.07322 | 0.08094 | 22.3463 |
+| q4 | 0.3 | 0.2966 | 29.6340 | 0.04506 | 0.06161 | 13.9775 |
+| q5 | 0.45 | 0.4332 | 31.0333 | 0.03200 | 0.04859 | 11.6083 |
+| q6 | 0.9 | 0.7100 | 33.2120 | 0.01801 | 0.03345 | 6.6503 |
+
+q6 的 0.9 bpp 是检查点的目标码率，Kodak 上以实测的 0.7100 bpp 绘制。
+
 ---
 
 ## 6. 评测协议摘要
@@ -661,7 +704,7 @@ image-compression-test/
 - Kodak 24 张、CLIC2020 test 428 张准备与校验；
 - PSNR、LPIPS、DISTS、FID、bpp；
 - BPG 参考 RD；
-- CompressAI 学习型基线；
+- CompressAI Scale Hyperprior 学习型基线和 MS-ILLM 生成式基线；
 - 统一命令、外部模型接入入口、单元测试和协议文档。
 
 仍需全组完成：

@@ -2,6 +2,9 @@
 setlocal
 cd /d "%~dp0.."
 
+set "VENV=%~1"
+if "%VENV%"=="" set "VENV=.venv"
+
 set "VCVARS="
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if exist "%VSWHERE%" (
@@ -23,17 +26,17 @@ if errorlevel 1 exit /b 1
 set DISTUTILS_USE_SDK=1
 set MSSdk=1
 
-if not exist ".venv\Scripts\python.exe" (
-  echo Project virtual environment not found at .venv\Scripts\python.exe.
-  echo Create it first with: py -3.12 -m venv .venv
+if not exist "%VENV%\Scripts\python.exe" (
+  echo Virtual environment not found: %VENV%\Scripts\python.exe
+  echo Create it first, then pass its path as the first argument.
   exit /b 1
 )
 
-".venv\Scripts\python.exe" -m pip install --no-input --no-build-isolation pybind11 wheel setuptools
+"%VENV%\Scripts\python.exe" -m pip install --no-input --no-build-isolation pybind11 wheel setuptools
 if errorlevel 1 exit /b 1
 
-".venv\Scripts\python.exe" -m pip install --no-input --no-build-isolation "compressai==1.2.8"
+"%VENV%\Scripts\python.exe" -m pip install --no-input --no-build-isolation "compressai==1.2.8"
 if errorlevel 1 exit /b 1
 
-echo CompressAI installed successfully.
+echo CompressAI installed successfully in %VENV%.
 exit /b 0

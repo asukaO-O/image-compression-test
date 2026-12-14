@@ -84,9 +84,12 @@ def main() -> int:
     if frame.empty:
         raise RuntimeError("No rows to plot.")
 
-    output_dir = _resolve(args.output_dir)
+    plot_curves(frame, _resolve(args.output_dir), annotate=not args.no_annotate)
+    return 0
+
+
+def plot_curves(frame, output_dir, annotate=True):
     output_dir.mkdir(parents=True, exist_ok=True)
-    annotate = not args.no_annotate
 
     figure, axes = plt.subplots(2, 2, figsize=(11, 8))
     for axis, (column, label) in zip(axes.flat, METRICS):
@@ -107,7 +110,6 @@ def main() -> int:
 
     print(f"Saved combined RD figure: {combined_path}")
     print(f"Individual figures: {output_dir}")
-    return 0
 
 
 if __name__ == "__main__":

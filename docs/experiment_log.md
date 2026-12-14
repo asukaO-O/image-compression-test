@@ -98,3 +98,31 @@
 - 实验代码与结果提交：`a8e66e2` — `Add Week 1 compression evaluation pipeline and Kodak baselines`
 - 实验运行期间仓库 HEAD 为 `be98c02`，工作区包含上述未提交代码；`a8e66e2` 固化了实际运行所用的同一套代码与结果。
 - 运行环境与 Git 状态也保存在各 `experiment.json` / `summary.json` 中。
+
+## 2026-12-10 — Kodak MS-ILLM 参考实验
+
+- 实验 ID 为 msillm_kodak_q3 至 msillm_kodak_q6。数据集使用 Kodak 全部 24 张图，保持原始尺寸。
+- 运行基于仓库 3f845b7 及本次 MS-ILLM 适配。编码环境使用 Windows、Python 3.10.11、PyTorch 2.0.1 CPU、torchvision 0.15.2、CompressAI 1.2.8 和 NeuralCompression 0.3.0。评测使用主 Python 3.12 环境及协议 2026-12-05.1。
+- 使用作者发布的 q3–q6 预训练权重。权重采用 CC BY-NC 4.0，保存于项目内 .cache/torch/hub/checkpoints/。[权重发布说明](https://github.com/facebookresearch/NeuralCompression/pull/211) · [权重许可](https://github.com/facebookresearch/NeuralCompression/blob/main/WEIGHTS_LICENSE)
+- 码率按磁盘中的完整 MSI1 文件计算，包含主 latent 与超先验 latent 的熵编码数据、25 字节文件头和解码元数据。模型权重由编解码两端预先共享。
+- 码流及重建图位于 experiments/msillm_kodak/quality_<q>/，逐图结果位于 results/msillm_kodak_q<q>/per_image.csv。统一汇总位于 results/metrics.csv 与 results/metrics.json。
+
+| 质量点 | 目标 bpp | 实测 bpp | PSNR (dB) | LPIPS | DISTS | FID |
+|---|---:|---:|---:|---:|---:|---:|
+| q3 | 0.14 | 0.1540 | 27.5320 | 0.07322 | 0.08094 | 22.3463 |
+| q4 | 0.3 | 0.2966 | 29.6340 | 0.04506 | 0.06161 | 13.9775 |
+| q5 | 0.45 | 0.4332 | 31.0333 | 0.03200 | 0.04859 | 11.6083 |
+| q6 | 0.9 | 0.7100 | 33.2120 | 0.01801 | 0.03345 | 6.6503 |
+
+Kodak 的 FID 使用 24 张图，只作流程检查。q6 标称 0.9 bpp，曲线按 0.7100 bpp 的实际文件码率定位。
+
+逐图核对了 q3–q6 的 96 份 MSI1 文件大小与 bpp。q6 的 24 份磁盘码流独立解码后，与保存的 PNG 像素逐一比较，最大像素差为 0。
+
+### 检查点校验
+
+| 质量点 | 文件名 | 字节数 | SHA256 |
+|---|---|---:|---|
+| q3 | msillm_target_0.14bpp.ckpt | 725978689 | e7d05b636b120db5b420d378545ebb0b77669e86a8348eeb9c94fbe30db8394d |
+| q4 | msillm_target_0.3bpp.ckpt | 725978524 | 4cebee063ed04ce3d432e70a5e1063593f5faf6c4d00ed1ff42b5dbd39941baf |
+| q5 | msillm_target_0.45bpp.ckpt | 725978689 | 5db97774ab3738be3f4f4011e9152fe60a364911e416f509ecf32c2510102866 |
+| q6 | msillm_target_0.9bpp.ckpt | 725978524 | 90796ad3c3cec3d276269227d27f848d99dfb619b1729fc1f84e99a91eba9104 |
