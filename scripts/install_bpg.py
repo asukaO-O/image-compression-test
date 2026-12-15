@@ -3,13 +3,16 @@
 import argparse
 import platform
 import shutil
-import subprocess
+import sys
 import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+from evaluation.environment import check_bpg, probe_encoder
+
 BPG_VERSION = "0.9.8"
 BPG_URL = f"https://bellard.org/bpg/bpg-{BPG_VERSION}-win64.zip"
 TOOLS_DIR = PROJECT_ROOT / "tools"
@@ -21,13 +24,7 @@ def _valid_bpg() -> bool:
     decoder = TARGET_DIR / "bpgdec.exe"
     if not encoder.is_file() or not decoder.is_file():
         return False
-    result = subprocess.run(
-        [str(encoder), "-h"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return result.returncode == 0 and "BPG Image Encoder" in (result.stdout + result.stderr)
+    return probe_encoder(str(encoder))[0]
 
 
 def _safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
@@ -42,14 +39,9 @@ def _safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
 def install(force: bool = False) -> int:
     system = platform.system()
     if system != "Windows":
-        found = shutil.which("bpgenc")
-        if found:
-            print(f"Found bpgenc on PATH: {found}")
-            print("Non-Windows systems must install bpgenc/bpgdec separately.")
-            return 0
-        print("Automatic BPG installation is implemented for Windows only.")
-        print("Install bpgenc/bpgdec with your package manager and put them on PATH.")
-        return 1
+        valid, message = check_bpg()
+        print(message)
+        return 0 if valid else 1
 
     if _valid_bpg() and not force:
         print(f"BPG {BPG_VERSION} already installed at {TARGET_DIR}")

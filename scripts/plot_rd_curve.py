@@ -1,6 +1,7 @@
 """Plot rate-distortion and rate-perception curves from results/metrics.csv."""
 
 import argparse
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -9,12 +10,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-
-def _resolve(path: str | Path) -> Path:
-    path = Path(path).expanduser()
-    return path if path.is_absolute() else PROJECT_ROOT / path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation.io_utils import resolve_path
 
 
 METRICS = [
@@ -69,7 +66,7 @@ def main() -> int:
     parser.add_argument("--no-annotate", action="store_true", help="Hide quality labels.")
     args = parser.parse_args()
 
-    results_path = _resolve(args.results)
+    results_path = resolve_path(args.results)
     if not results_path.is_file():
         raise FileNotFoundError(f"Results CSV not found: {results_path}")
     frame = pd.read_csv(results_path)
@@ -84,7 +81,7 @@ def main() -> int:
     if frame.empty:
         raise RuntimeError("No rows to plot.")
 
-    plot_curves(frame, _resolve(args.output_dir), annotate=not args.no_annotate)
+    plot_curves(frame, resolve_path(args.output_dir), annotate=not args.no_annotate)
     return 0
 
 

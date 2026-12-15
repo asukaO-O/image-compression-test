@@ -70,3 +70,10 @@ def require_same_shape(reference: np.ndarray, reconstruction: np.ndarray) -> Non
             f"{reference.shape} vs {reconstruction.shape}. "
             "The evaluation protocol forbids silent resize or crop."
         )
+
+
+def image_info(path: Path) -> tuple[int, int]:
+    with Image.open(path) as image:
+        image.verify()
+    with Image.open(path) as image:
+        return image.width, image.height

@@ -1,55 +1,14 @@
 """Adapter for the BPG reference codec (bpgenc / bpgdec)."""
 
-import re
-import shutil
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 
+from evaluation.environment import probe_encoder, resolve_binary
 from evaluation.image_utils import load_image_rgb
 
 from .base import BaseCodec, CompressedImage
-
-
-def _resolve_binary(configured: str | None, program: str) -> str:
-    if configured:
-        candidate = Path(configured).expanduser()
-        if candidate.is_file():
-            return str(candidate.resolve())
-        found = shutil.which(configured)
-        if found:
-            return found
-        raise FileNotFoundError(f"BPG binary not found: {configured}")
-
-    found = shutil.which(program)
-    if found:
-        return found
-
-    local_dir = Path("tools") / "bpg"
-    for name in (f"{program}.exe", program):
-        candidate = local_dir / name
-        if candidate.is_file():
-            return str(candidate.resolve())
-
-    raise FileNotFoundError(
-        f"{program} not found. Run `python scripts/install_bpg.py` "
-        "or put bpgenc/bpgdec on PATH."
-    )
-
-
-def _binary_version(encoder: str) -> str | None:
-    try:
-        result = subprocess.run(
-            [encoder, "-h"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return None
-    match = re.search(r"version\s+([0-9.]+)", result.stdout + result.stderr)
-    return match.group(1) if match else None
 
 
 class BPGCodec(BaseCodec):
@@ -58,11 +17,11 @@ class BPGCodec(BaseCodec):
     def __init__(self, quality: int, options: dict | None = None, device: str = "cpu"):
         super().__init__(quality, options, device)
         options = options or {}
-        self.encoder = _resolve_binary(options.get("encoder"), "bpgenc")
-        self.decoder = _resolve_binary(options.get("decoder"), "bpgdec")
+        self.encoder = resolve_binary(options.get("encoder"), "bpgenc")
+        self.decoder = resolve_binary(options.get("decoder"), "bpgdec")
         self.chroma_format = str(options.get("chroma_format", "444"))
         self.extra_args = [str(value) for value in options.get("extra_args", [])]
-        self.version = _binary_version(self.encoder)
+        _, _, self.version = probe_encoder(self.encoder)
 
     def compress(self, image_path: str | Path) -> CompressedImage:
         image_path = Path(image_path)

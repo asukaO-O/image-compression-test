@@ -2,16 +2,12 @@
 import json
 import os
 import subprocess
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from evaluation.io_utils import dataset_path as resolve_dataset
 
 
 def dataset_path(name):
-    import yaml
-
-    config = yaml.safe_load((ROOT / "configs/dataset.yaml").read_text(encoding="utf-8"))
-    return ROOT / config["datasets"][name]["root"]
+    return resolve_dataset(name, config_only=True)
 
 
 def run_job(repo, command, log, *, dry_run, environment=None, required=(), destinations=()):

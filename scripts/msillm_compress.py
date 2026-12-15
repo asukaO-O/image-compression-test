@@ -19,7 +19,6 @@ script. The MSI1 payload uses pickle.
 """
 
 import argparse
-import json
 import pickle
 import struct
 import sys
@@ -31,10 +30,15 @@ import torch
 from PIL import Image
 from torchvision.transforms import ToTensor
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation import PROTOCOL_VERSION
+from evaluation.image_utils import list_images
+from evaluation.io_utils import write_json
+
 MAGIC = b"MSI1"
 VERSION = 1
 _HEADER = struct.Struct("<4sBIIIII")
-PROTOCOL_VERSION = "2026-12-05.1"
+
 
 MODEL_URLS = {
     1: "https://dl.fbaipublicfiles.com/NeuralCompression/2023-muckley-msillm/msillm_target_0.035bpp.ckpt",
@@ -80,21 +84,32 @@ def deserialize(data: bytes):
     return compressed
 
 
-def image_paths(directory: Path) -> list[Path]:
-    suffixes = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
-    return sorted(
-        path for path in directory.rglob("*") if path.is_file() and path.suffix.lower() in suffixes
-    )
+def load_codec(quality, device):
+    from neuralcompression import zoo
 
+    checkpoint = Path(torch.hub.get_dir()) / "checkpoints" / MODEL_URLS[quality].rsplit("/", 1)[1]
+    expected_bytes = CHECKPOINT_BYTES.get(quality)
+    if expected_bytes is not None and checkpoint.is_file():
+        actual_bytes = checkpoint.stat().st_size
+        if actual_bytes != expected_bytes:
+            raise ValueError(
+                f"Incomplete MS-ILLM checkpoint: {checkpoint} "
+                f"({actual_bytes} of {expected_bytes} bytes). Resume the official download."
+            )
 
-def _write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
+    model = getattr(zoo, f"msillm_quality_{quality}")(pretrained=True).to(device).eval()
+    model.update()
+    cpu = torch.device(device).type == "cpu"
+    if not cpu:
+        model.update_tensor_devices("compress")
+
+    def encode(tensor):
+        return serialize(model.compress(tensor, force_cpu=cpu))
+
+    def decode(stream):
+        return model.decompress(deserialize(stream), force_cpu=cpu)
+
+    return model, encode, decode
 
 
 def main() -> int:
@@ -113,26 +128,8 @@ def main() -> int:
         torch.hub.set_dir(str(Path(args.torch_hub_dir).expanduser().resolve()))
 
     from neuralcompression import __version__ as nc_version
-    from neuralcompression.zoo import (
-        msillm_quality_1,
-        msillm_quality_2,
-        msillm_quality_3,
-        msillm_quality_4,
-        msillm_quality_5,
-        msillm_quality_6,
-    )
-
-    model_functions = {
-        1: msillm_quality_1,
-        2: msillm_quality_2,
-        3: msillm_quality_3,
-        4: msillm_quality_4,
-        5: msillm_quality_5,
-        6: msillm_quality_6,
-    }
-
     dataset_dir = Path(args.dataset)
-    images = image_paths(dataset_dir)
+    images = list_images(dataset_dir)
     if not images:
         raise FileNotFoundError(f"No images found in {dataset_dir}")
     if args.limit is not None:
@@ -144,7 +141,7 @@ def main() -> int:
     if not qualities:
         parser.error("--qualities must contain at least one quality.")
     for quality in qualities:
-        if quality not in model_functions:
+        if quality not in MODEL_URLS:
             raise ValueError(f"Unsupported MS-ILLM quality: {quality}")
 
     output_root = Path(args.output)
@@ -165,23 +162,9 @@ def main() -> int:
         reconstruction_dir.mkdir(parents=True, exist_ok=True)
         metadata_dir.mkdir(parents=True, exist_ok=True)
 
-        checkpoint = Path(torch.hub.get_dir()) / "checkpoints" / MODEL_URLS[quality].rsplit("/", 1)[1]
-        expected_bytes = CHECKPOINT_BYTES.get(quality)
-        if expected_bytes is not None and checkpoint.is_file():
-            actual_bytes = checkpoint.stat().st_size
-            if actual_bytes != expected_bytes:
-                raise ValueError(
-                    f"Incomplete MS-ILLM checkpoint: {checkpoint} "
-                    f"({actual_bytes} of {expected_bytes} bytes). Resume the official download."
-                )
-
         print(f"\nLoading msillm_quality_{quality} (first use downloads ~726 MB)...")
         start = time.perf_counter()
-        model = model_functions[quality](pretrained=True)
-        model = model.to(args.device).eval()
-        model.update()
-        if args.device != "cpu":
-            model.update_tensor_devices("compress")
+        model, encode, decode = load_codec(quality, args.device)
         print(f"Model ready in {time.perf_counter() - start:.1f}s")
 
         completed = 0
@@ -209,16 +192,14 @@ def main() -> int:
                 width, height = image.size
                 tensor = ToTensor()(image).unsqueeze(0).to(args.device)
 
-            force_cpu = args.device == "cpu"
             start = time.perf_counter()
             with torch.no_grad():
-                compressed = model.compress(tensor, force_cpu=force_cpu)
-                bitstream = serialize(compressed)
+                bitstream = encode(tensor)
             encode_seconds = time.perf_counter() - start
 
             start = time.perf_counter()
             with torch.no_grad():
-                reconstruction = model.decompress(deserialize(bitstream), force_cpu=force_cpu)
+                reconstruction = decode(bitstream)
             decode_seconds = time.perf_counter() - start
 
             reconstruction = (
@@ -266,7 +247,7 @@ def main() -> int:
                 "encode_seconds": encode_seconds,
                 "decode_seconds": decode_seconds,
             }
-            _write_json(metadata_path, metadata)
+            write_json(metadata_path, metadata)
             completed += 1
             print(
                 f"  [{index}/{len(images)}] {stem}: {len(bitstream)} bytes, "
@@ -294,7 +275,7 @@ def main() -> int:
                 "neuralcompression": nc_version,
             },
         }
-        _write_json(quality_dir / "experiment.json", experiment_record)
+        write_json(quality_dir / "experiment.json", experiment_record)
         print(
             f"{run_name}: completed={completed}, skipped={skipped}, "
             f"mean_bpp={experiment_record['mean_bpp']}"

@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from evaluation import PROTOCOL_VERSION
 from evaluation.image_utils import index_images_by_stem
-from scripts.evaluate_external import _index_files_by_stem, _resolve_dataset, evaluate_run
+from scripts.evaluate_external import _index_files_by_stem, evaluate_run
+from evaluation.io_utils import dataset_path
 
 BASELINES = {"bpg": ("bpg", [22, 27, 32, 37]),
              "compressai": ("compressai_bmshj2018_hyperprior", [1, 2, 3, 4]),
@@ -106,7 +107,7 @@ def evaluate(args, experiments):
         raise ValueError("Invalid count, tolerance or limit")
     if args.baselines and (args.dataset != "kodak" or args.limit is not None):
         raise ValueError("Cached baselines cover full Kodak only")
-    source = _resolve_dataset(args.dataset)
+    source = dataset_path(args.dataset)
     files = index_images_by_stem(source)
     if len(files) != {"kodak": 24, "clic2020_test": 428}[args.dataset]:
         raise ValueError(f"Unexpected dataset size: {len(files)}")

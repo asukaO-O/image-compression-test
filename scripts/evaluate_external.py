@@ -24,7 +24,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-import yaml
 from tqdm import tqdm
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -40,31 +39,9 @@ from evaluation.image_utils import (  # noqa: E402
     load_image_rgb,
     require_same_shape,
 )
+from evaluation.io_utils import dataset_path, relative_path, resolve_path, write_json  # noqa: E402
 from evaluation.lpips import calculate_lpips  # noqa: E402
 from evaluation.psnr import calculate_psnr  # noqa: E402
-
-
-def _resolve(path: str | Path) -> Path:
-    path = Path(path).expanduser()
-    return path if path.is_absolute() else PROJECT_ROOT / path
-
-
-def _relative(path: Path) -> str:
-    try:
-        return path.relative_to(PROJECT_ROOT).as_posix()
-    except ValueError:
-        return str(path)
-
-
-def _resolve_dataset(value: str) -> Path:
-    candidate = _resolve(value)
-    if candidate.is_dir():
-        return candidate.resolve()
-    with (PROJECT_ROOT / "configs" / "dataset.yaml").open("r", encoding="utf-8") as handle:
-        datasets = yaml.safe_load(handle)["datasets"]
-    if value in datasets:
-        return _resolve(datasets[value]["root"]).resolve()
-    raise FileNotFoundError(f"Dataset not found as path or config key: {value}")
 
 
 def _index_files_by_stem(directory: Path) -> dict[str, Path]:
@@ -88,24 +65,7 @@ def _mean(values):
     return float(sum(values) / len(values)) if values else None
 
 
-def _write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--name", required=True, help="Experiment/run name.")
-    parser.add_argument("--dataset", required=True, help="Dataset name or directory.")
-    parser.add_argument("--reconstructions", required=True, help="Reconstruction PNG directory.")
-    parser.add_argument("--bitstreams", default=None, help="Directory of real bitstream files.")
-    parser.add_argument("--codec", default="external", help="Codec label.")
-    parser.add_argument("--quality", default="1", help="Quality parameter label.")
+def add_evaluation_options(parser):
     parser.add_argument(
         "--metrics",
         default="psnr,lpips,dists,fid",
@@ -117,6 +77,17 @@ def main() -> int:
     parser.add_argument("--fid-batch-size", type=int, default=8)
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--no-progress", action="store_true")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--name", required=True, help="Experiment/run name.")
+    parser.add_argument("--dataset", required=True, help="Dataset name or directory.")
+    parser.add_argument("--reconstructions", required=True, help="Reconstruction PNG directory.")
+    parser.add_argument("--bitstreams", default=None, help="Directory of real bitstream files.")
+    parser.add_argument("--codec", default="external", help="Codec label.")
+    parser.add_argument("--quality", default="1", help="Quality parameter label.")
+    add_evaluation_options(parser)
     summary, _ = evaluate_run(**vars(parser.parse_args()))
     update_index(summary)
     return 0
@@ -124,16 +95,19 @@ def main() -> int:
 
 def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
                  bitstreams=None, limit=None, metrics="psnr,lpips,dists,fid",
-                 device="cpu", fid_batch_size=8, num_workers=0, no_progress=False):
+                 device="cpu", fid_batch_size=8, num_workers=0, no_progress=False,
+                 experiment_dir=None, dataset_name=None):
     """Write one point. The caller owns the aggregate index."""
+    standard = experiment_dir is not None
 
     metrics = {value.strip().lower() for value in metrics.split(",") if value.strip()}
     unknown = metrics - {"psnr", "lpips", "dists", "fid"}
     if unknown:
         raise ValueError(f"Unknown metrics: {sorted(unknown)}")
 
-    dataset_dir = _resolve_dataset(dataset)
-    reconstruction_dir = _resolve(reconstructions)
+    dataset_dir = dataset_path(dataset)
+    dataset_name = dataset_name or dataset_dir.name
+    reconstruction_dir = resolve_path(reconstructions)
     if not dataset_dir.is_dir():
         raise FileNotFoundError(f"Dataset directory not found: {dataset_dir}")
     if not reconstruction_dir.is_dir():
@@ -152,19 +126,22 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
         raise FileNotFoundError(
             f"Missing reconstructions for {len(missing)} images: {', '.join(missing[:10])}"
         )
-    extras = sorted(set(reconstructions) - set(stems))
-    if extras and limit is None:
+    extras = sorted(set(reconstructions) - set(originals))
+    if extras and limit is None and not standard:
         raise ValueError(
             f"Reconstruction directory has {len(extras)} images not in the dataset: "
             f"{', '.join(extras[:10])}"
         )
 
-    bitstream_dir = _resolve(bitstreams) if bitstreams else None
+    bitstream_dir = resolve_path(bitstreams) if bitstreams else None
     bitstreams = None
     if bitstream_dir is not None:
         if not bitstream_dir.is_dir():
             raise FileNotFoundError(f"Bitstream directory not found: {bitstream_dir}")
-        bitstreams = _index_files_by_stem(bitstream_dir)
+        if standard:
+            bitstreams = {stem: bitstream_dir / f"{stem}.bin" for stem in stems}
+        else:
+            bitstreams = _index_files_by_stem(bitstream_dir)
         missing_bitstreams = sorted(set(stems) - set(bitstreams))
         if missing_bitstreams:
             raise FileNotFoundError(
@@ -173,6 +150,8 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
             )
 
     warnings = []
+    if standard and extras:
+        warnings.append(f"Reconstruction directory contains {len(extras)} images not in the dataset; FID will be skipped.")
     if bitstreams is None:
         warnings.append(
             "No --bitstreams directory given: bpp is left empty. "
@@ -180,7 +159,8 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
         )
 
     run_name = name
-    quality = int(quality) if str(quality).isdigit() else quality
+    if not standard and str(quality).isdigit():
+        quality = int(quality)
     rows = []
     for stem in tqdm(stems, desc=run_name, unit="image", disable=no_progress):
         reference = load_image_rgb(originals[stem])
@@ -192,7 +172,7 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
             "experiment": run_name,
             "codec": codec,
             "quality": quality,
-            "dataset": dataset_dir.name,
+            "dataset": dataset_name,
             "image": stem,
             "width": width,
             "height": height,
@@ -219,6 +199,8 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
     if "fid" in metrics:
         if limit is not None:
             warnings.append("FID skipped because --limit evaluates only a subset.")
+        elif extras:
+            warnings.append("FID skipped because reconstruction and dataset sets differ.")
         else:
             print("Computing FID...")
             fid_value = calculate_fid(
@@ -235,7 +217,7 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
                 )
 
     frame = pd.DataFrame(rows)
-    output_root = _resolve(output_dir)
+    output_root = resolve_path(output_dir)
     result_dir = output_root / run_name
     result_dir.mkdir(parents=True, exist_ok=True)
     per_image_csv = result_dir / "per_image.csv"
@@ -243,14 +225,13 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
 
     summary = {
         "experiment": run_name,
-        "experiment_path": _relative(result_dir),
+        "experiment_path": relative_path(experiment_dir or result_dir),
         "codec": codec,
         "quality": quality,
-        "dataset": dataset_dir.name,
-        "dataset_root": _relative(dataset_dir),
+        "dataset": dataset_name,
+        "dataset_root": str(dataset_dir) if standard else relative_path(dataset_dir),
         "images": len(rows),
         "fid_sample_count": fid_samples,
-        "bitstreams_provided": bitstreams is not None,
         "protocol_version": PROTOCOL_VERSION,
         "metrics": {
             "bpp_mean": _mean(frame["bpp"].tolist()),
@@ -263,7 +244,9 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "environment": get_environment_info(PROJECT_ROOT),
     }
-    _write_json(result_dir / "summary.json", summary)
+    if not standard:
+        summary["bitstreams_provided"] = bitstreams is not None
+    write_json(result_dir / "summary.json", summary)
 
     print(
         f"{run_name}: images={len(rows)} "
@@ -279,8 +262,10 @@ def evaluate_run(*, name, dataset, reconstructions, output_dir, codec, quality,
     return summary, frame
 
 
-def update_index(summary):
-    output_root = _resolve(summary["experiment_path"]).parent
+def update_index(summary, *, output_root=None):
+    standard = "bitstreams_provided" not in summary
+    if output_root is None:
+        output_root = resolve_path(summary["experiment_path"]).parent
     run_name = summary["experiment"]
     summary_row = {key: summary[key] for key in ("experiment", "codec", "quality", "dataset", "images")}
     summary_row.update(summary["metrics"])
@@ -294,7 +279,8 @@ def update_index(summary):
         global_frame = pd.concat([global_frame, pd.DataFrame([summary_row])], ignore_index=True)
     else:
         global_frame = pd.DataFrame([summary_row])
-    global_frame = global_frame.sort_values(by=["codec"], kind="stable").reset_index(drop=True)
+    sort_columns = ["codec", "quality"] if standard else ["codec"]
+    global_frame = global_frame.sort_values(by=sort_columns, kind="stable").reset_index(drop=True)
     global_frame.to_csv(global_csv, index=False)
 
     global_json = output_root / "metrics.json"
@@ -302,7 +288,8 @@ def update_index(summary):
     if global_json.is_file():
         all_summaries = json.loads(global_json.read_text(encoding="utf-8"))
     all_summaries[run_name] = summary
-    _write_json(global_json, all_summaries)
+    write_json(global_json, all_summaries)
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

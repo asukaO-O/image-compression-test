@@ -29,45 +29,14 @@ def measure(operation, value, device):
 def load_codec(factory, quality, device):
     if factory == "hyperprior":
         from models.compressai_codec import CompressAICodec
-        from models.bitstream import serialize_learned_bitstream, deserialize_learned_bitstream, CODEC_COMPRESSAI
 
         adapter = CompressAICodec(quality=quality, device=str(device))
-        model = adapter.network
-
-        def encode(x):
-            height, width = x.shape[-2:]
-            padded = torch.nn.functional.pad(x, (0, -width % 64, 0, -height % 64), mode="replicate")
-            data = model.compress(padded)
-            return serialize_learned_bitstream(
-                strings=data["strings"], shape=data["shape"], original_size=(height, width),
-                padded_size=tuple(padded.shape[-2:]), model_id=adapter.model_id,
-                quality=quality, codec_id=CODEC_COMPRESSAI,
-            )
-
-        def decode(stream):
-            data = deserialize_learned_bitstream(stream)
-            height, width = data["original_height"], data["original_width"]
-            return model.decompress(data["strings"], data["shape"])["x_hat"][:, :, :height, :width]
-
-        return model, encode, decode
+        return adapter.network, adapter.encode, adapter.decode
     if factory == "msillm":
-        from neuralcompression import zoo
-        from scripts.msillm_compress import serialize, deserialize
+        from scripts.msillm_compress import load_codec as load_msillm
 
         torch.hub.set_dir(str(ROOT / ".cache/torch/hub"))
-        model = getattr(zoo, f"msillm_quality_{quality}")(pretrained=True).to(device).eval()
-        model.update()
-        cpu = device.type == "cpu"
-        if not cpu:
-            model.update_tensor_devices("compress")
-
-        def encode(x):
-            return serialize(model.compress(x, force_cpu=cpu))
-
-        def decode(stream):
-            return model.decompress(deserialize(stream), force_cpu=cpu)
-
-        return model, encode, decode
+        return load_msillm(quality, device)
     module, function = factory.split(":")
     return getattr(importlib.import_module(module), function)(quality, device)
 

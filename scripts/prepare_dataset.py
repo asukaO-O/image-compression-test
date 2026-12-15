@@ -15,13 +15,12 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from PIL import Image
 from tqdm import tqdm
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from evaluation.image_utils import IMAGE_EXTENSIONS, list_images  # noqa: E402
+from evaluation.image_utils import IMAGE_EXTENSIONS, image_info, list_images  # noqa: E402
 
 KODAK_COUNT = 24
 KODAK_URL = "https://r0k.us/graphics/kodak/kodak/kodim{index:02d}.png"
@@ -51,13 +50,6 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def _image_info(path: Path) -> tuple[int, int]:
-    with Image.open(path) as image:
-        image.verify()
-    with Image.open(path) as image:
-        return image.width, image.height
 
 
 def _remote_size(url: str) -> tuple[int | None, bool]:
@@ -276,7 +268,7 @@ def prepare_kodak(force: bool = False) -> dict:
         name = f"kodim{index:02d}.png"
         path = KODAK_DIR / name
         try:
-            width, height = _image_info(path)
+            width, height = image_info(path)
         except Exception:
             width = height = 0
 
@@ -288,7 +280,7 @@ def prepare_kodak(force: bool = False) -> dict:
                 min_bytes=100_000,
                 progress=False,
             )
-            width, height = _image_info(path)
+            width, height = image_info(path)
         else:
             print(f"Kodak image present: {name} ({width}x{height})")
 
@@ -392,7 +384,7 @@ def _extract_clic_images(archives: list[Path], target: Path, force: bool) -> dic
     if len(staged) != len(used_names):
         raise RuntimeError("Extracted image count does not match staged filenames.")
     for path in staged:
-        _image_info(path)
+        image_info(path)
     for path in staged:
         shutil.move(str(path), str(target / path.name))
     shutil.rmtree(staging)

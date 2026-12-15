@@ -5,12 +5,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from evaluation.image_utils import list_images  # noqa: E402
+from evaluation.image_utils import image_info, list_images  # noqa: E402
 
 
 def inspect_dir(label: str, directory: Path, expected_count: int | None = None) -> bool:
@@ -31,10 +30,7 @@ def inspect_dir(label: str, directory: Path, expected_count: int | None = None) 
 
     for path in files:
         try:
-            with Image.open(path) as image:
-                image.verify()
-            with Image.open(path) as image:
-                resolutions[(image.width, image.height)] += 1
+            resolutions[image_info(path)] += 1
         except Exception as exc:
             unreadable.append((path, str(exc)))
 

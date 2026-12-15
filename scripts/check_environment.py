@@ -1,73 +1,19 @@
 """Verify the Python environment required by the Week 1 evaluation platform."""
 
 import platform
-import shutil
-import subprocess
 import sys
-from importlib import metadata
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation.environment import check_bpg, get_environment_info
 
-PACKAGES = [
-    "numpy",
-    "Pillow",
-    "PyYAML",
-    "pandas",
-    "matplotlib",
-    "tqdm",
-    "scipy",
-    "torch",
-    "torchvision",
-    "compressai",
-    "lpips",
-    "DISTS-pytorch",
-    "pytorch-fid",
-]
-
-IMPORTS = [
-    ("yaml", "PyYAML"),
-    ("numpy", "numpy"),
-    ("PIL", "Pillow"),
-    ("pandas", "pandas"),
-    ("matplotlib", "matplotlib"),
-    ("torch", "torch"),
-    ("torchvision", "torchvision"),
-    ("compressai", "compressai"),
-    ("lpips", "lpips"),
-    ("DISTS_pytorch", "DISTS-pytorch"),
-    ("pytorch_fid", "pytorch-fid"),
-]
-
-
-def _version(name: str) -> str:
-    try:
-        return metadata.version(name)
-    except metadata.PackageNotFoundError:
-        return "NOT INSTALLED"
-
-
-def _check_bpg() -> tuple[bool, str]:
-    candidates = [
-        PROJECT_ROOT / "tools" / "bpg" / "bpgenc.exe",
-        PROJECT_ROOT / "tools" / "bpg" / "bpgenc",
-    ]
-    encoder = next((path for path in candidates if path.is_file()), None)
-    if encoder is None:
-        found = shutil.which("bpgenc")
-        encoder = Path(found) if found else None
-    if encoder is None:
-        return False, "bpgenc not found (run scripts/install_bpg.py)"
-
-    result = subprocess.run(
-        [str(encoder), "-h"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    text = result.stdout + result.stderr
-    first_line = text.strip().splitlines()[0] if text.strip() else "unknown version"
-    return result.returncode == 0, first_line
+# Most packages use their distribution name as the import name.
+IMPORT_NAMES = {
+    "PyYAML": "yaml",
+    "Pillow": "PIL",
+    "DISTS-pytorch": "DISTS_pytorch",
+    "pytorch-fid": "pytorch_fid",
+}
 
 
 def main() -> int:
@@ -81,14 +27,16 @@ def main() -> int:
 
     print("\n=== Packages ===")
     failed = False
-    for name in PACKAGES:
-        version = _version(name)
+    info = get_environment_info()
+    for name, installed in info["packages"].items():
+        version = installed or "NOT INSTALLED"
         print(f"{name}: {version}")
         if version == "NOT INSTALLED":
             failed = True
 
     print("\n=== Imports ===")
-    for module_name, package_name in IMPORTS:
+    for package_name in info["packages"]:
+        module_name = IMPORT_NAMES.get(package_name, package_name)
         try:
             __import__(module_name)
             print(f"{package_name}: OK")
@@ -108,21 +56,13 @@ def main() -> int:
         failed = True
 
     print("\n=== PyTorch / CUDA ===")
-    try:
-        import torch
-
-        print("torch:", torch.__version__)
-        print("CUDA available:", torch.cuda.is_available())
-        print("CUDA version:", torch.version.cuda)
-        print("CUDA device count:", torch.cuda.device_count())
-        if torch.cuda.is_available():
-            print("CUDA device 0:", torch.cuda.get_device_name(0))
-    except Exception as exc:
-        print(f"torch: FAILED ({type(exc).__name__}: {exc})")
+    for key, value in info["torch"].items():
+        print(f"{key}: {value}")
+    if "error" in info["torch"]:
         failed = True
 
     print("\n=== BPG ===")
-    bpg_ok, bpg_message = _check_bpg()
+    bpg_ok, bpg_message = check_bpg()
     print(bpg_message)
     if not bpg_ok:
         print("Warning: BPG is optional for environment setup but required for the BPG baseline.")

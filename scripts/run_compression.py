@@ -24,31 +24,12 @@ from evaluation.image_utils import (  # noqa: E402
 from models import create_codec  # noqa: E402
 
 
-def _resolve(path: str | Path) -> Path:
-    path = Path(path).expanduser()
-    return path if path.is_absolute() else PROJECT_ROOT / path
+from evaluation.io_utils import dataset_configs, relative_path, resolve_path, write_json
 
 
 def _read_yaml(path: Path) -> dict:
     with path.open("r", encoding="utf-8") as handle:
         return yaml.safe_load(handle)
-
-
-def _write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
-
-
-def _relative(path: Path) -> str:
-    try:
-        return path.relative_to(PROJECT_ROOT).as_posix()
-    except ValueError:
-        return str(path)
 
 
 def main() -> int:
@@ -60,18 +41,18 @@ def main() -> int:
     parser.add_argument("--no-progress", action="store_true", help="Disable progress bars.")
     args = parser.parse_args()
 
-    config_path = _resolve(args.config)
+    config_path = resolve_path(args.config)
     config = _read_yaml(config_path)
     experiment = config["experiment"]
     experiment_name = str(experiment["name"])
     dataset_name = str(experiment["dataset"])
     codec_name = str(experiment["codec"])
 
-    dataset_config = _read_yaml(PROJECT_ROOT / "configs" / "dataset.yaml")
-    if dataset_name not in dataset_config["datasets"]:
+    dataset_config = dataset_configs()
+    if dataset_name not in dataset_config:
         raise ValueError(f"Unknown dataset in configs/dataset.yaml: {dataset_name}")
-    dataset = dataset_config["datasets"][dataset_name]
-    input_dir = _resolve(dataset["root"])
+    dataset = dataset_config[dataset_name]
+    input_dir = resolve_path(dataset["root"])
     if not input_dir.is_dir():
         raise FileNotFoundError(
             f"Dataset directory not found: {input_dir}. "
@@ -106,9 +87,9 @@ def main() -> int:
     if codec_name == "bpg":
         for key in ("encoder", "decoder"):
             if key in codec_options:
-                codec_options[key] = str(_resolve(codec_options[key]))
+                codec_options[key] = str(resolve_path(codec_options[key]))
 
-    output_root = _resolve(config.get("paths", {}).get("output_root", "experiments"))
+    output_root = resolve_path(config.get("paths", {}).get("output_root", "experiments"))
     experiment_root = output_root / experiment_name
 
     print(
@@ -185,14 +166,14 @@ def main() -> int:
                         "image_relative_path": image_path.relative_to(input_dir).as_posix(),
                         "width": width,
                         "height": height,
-                        "bitstream_file": _relative(bitstream_path),
-                        "reconstruction_file": _relative(reconstruction_path),
+                        "bitstream_file": relative_path(bitstream_path),
+                        "reconstruction_file": relative_path(reconstruction_path),
                         "bitstream_bytes": bitstream_path.stat().st_size,
                         "bpp": bpp,
                         "protocol_version": PROTOCOL_VERSION,
                     }
                 )
-                _write_json(metadata_path, metadata)
+                write_json(metadata_path, metadata)
                 completed += 1
         finally:
             if codec is not None:
@@ -215,7 +196,7 @@ def main() -> int:
             "dataset_root": str(input_dir),
             "codec": codec_name,
             "codec_options": codec_options,
-            "config_path": _relative(config_path),
+            "config_path": relative_path(config_path),
             "config": config,
             "protocol_version": PROTOCOL_VERSION,
             "limit": args.limit,
@@ -229,7 +210,7 @@ def main() -> int:
             "elapsed_seconds": time.perf_counter() - start_time,
             "environment": get_environment_info(PROJECT_ROOT),
         }
-        _write_json(quality_dir / "experiment.json", experiment_record)
+        write_json(quality_dir / "experiment.json", experiment_record)
 
         if mean_bpp is not None:
             print(

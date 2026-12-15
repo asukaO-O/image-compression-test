@@ -88,52 +88,31 @@ class CompressAICodec(BaseCodec):
         with torch.no_grad():
             self.network.update(force=True)
 
-    def compress(self, image_path: str | Path) -> CompressedImage:
-        import torch
+    def pad(self, tensor):
         import torch.nn.functional as F
 
-        image_path = Path(image_path)
-        if not image_path.is_file():
-            raise FileNotFoundError(f"Input image not found: {image_path}")
+        height, width = tensor.shape[-2:]
+        bottom, right = -height % self.pad_multiple, -width % self.pad_multiple
+        if bottom or right:
+            return F.pad(tensor, (0, right, 0, bottom), mode="replicate")
+        return tensor
 
-        image = load_image_rgb(image_path)
-        height, width = image.shape[:2]
-        padded_height = ((height + self.pad_multiple - 1) // self.pad_multiple) * self.pad_multiple
-        padded_width = ((width + self.pad_multiple - 1) // self.pad_multiple) * self.pad_multiple
-        pad_height = padded_height - height
-        pad_width = padded_width - width
-
-        tensor = (
-            torch.from_numpy(image)
-            .permute(2, 0, 1)
-            .unsqueeze(0)
-            .float()
-            .div(255.0)
-            .to(self.device)
+    def encode_padded(self, tensor, original_size):
+        encoded = self.network.compress(tensor)
+        return serialize_learned_bitstream(
+            strings=_normalize_strings(encoded["strings"]),
+            shape=encoded["shape"],
+            original_size=original_size,
+            padded_size=tuple(tensor.shape[-2:]),
+            model_id=self.model_id,
+            quality=self.quality,
+            codec_id=CODEC_COMPRESSAI,
         )
-        if pad_height or pad_width:
-            tensor = F.pad(
-                tensor,
-                (0, pad_width, 0, pad_height),
-                mode="replicate",
-            )
 
-        start = time.perf_counter()
-        with torch.no_grad():
-            encoded = self.network.compress(tensor)
-            strings = _normalize_strings(encoded["strings"])
-            bitstream = serialize_learned_bitstream(
-                strings=strings,
-                shape=encoded["shape"],
-                original_size=(height, width),
-                padded_size=(padded_height, padded_width),
-                model_id=self.model_id,
-                quality=self.quality,
-                codec_id=CODEC_COMPRESSAI,
-            )
-        encode_seconds = time.perf_counter() - start
+    def encode(self, tensor):
+        return self.encode_padded(self.pad(tensor), tuple(tensor.shape[-2:]))
 
-        start = time.perf_counter()
+    def decode_with_metadata(self, bitstream):
         parsed = deserialize_learned_bitstream(bitstream)
         if parsed["codec_id"] != CODEC_COMPRESSAI:
             raise ValueError(f"Unexpected codec id: {parsed['codec_id']}")
@@ -142,9 +121,41 @@ class CompressAICodec(BaseCodec):
                 f"Bitstream model id {parsed['model_id']} does not match "
                 f"loaded model id {self.model_id}."
             )
+        decoded = self.network.decompress(parsed["strings"], parsed["shape"])
+        return decoded["x_hat"], parsed
+
+    def decode(self, bitstream):
+        tensor, info = self.decode_with_metadata(bitstream)
+        return tensor[:, :, :info["original_height"], :info["original_width"]]
+
+    def compress(self, image_path: str | Path) -> CompressedImage:
+        import torch
+
+        image_path = Path(image_path)
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Input image not found: {image_path}")
+
+        image = load_image_rgb(image_path)
+        height, width = image.shape[:2]
+        tensor = (
+            torch.from_numpy(image)
+            .permute(2, 0, 1)
+            .unsqueeze(0)
+            .float()
+            .div(255.0)
+            .to(self.device)
+        )
+        tensor = self.pad(tensor)
+        padded_height, padded_width = tensor.shape[-2:]
+        start = time.perf_counter()
         with torch.no_grad():
-            decoded = self.network.decompress(parsed["strings"], parsed["shape"])
-            reconstruction = decoded["x_hat"].clamp(0.0, 1.0).mul(255.0).round()
+            bitstream = self.encode_padded(tensor, (height, width))
+        encode_seconds = time.perf_counter() - start
+
+        start = time.perf_counter()
+        with torch.no_grad():
+            decoded, parsed = self.decode_with_metadata(bitstream)
+            reconstruction = decoded.clamp(0.0, 1.0).mul(255.0).round()
             reconstruction = reconstruction.to(torch.uint8)
             reconstruction = (
                 reconstruction.squeeze(0)
