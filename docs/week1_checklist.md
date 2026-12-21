@@ -45,7 +45,7 @@
   - HiFiC / MS-ILLM
   - 扩散压缩综述（泛读）
 - [ ] 四人分别运行 `python scripts/reproduce_week1.py`，用 `compare_metrics.py` 检查一致性
-- [ ] 确认 A/B/C/D 方向分工与下一周计划
+- [x] 选定方向 A，保留生成先验实验与公共评测
 - [ ] 在 `docs/experiment_log.md` 中补全负责人、Git commit 和最终数字
 
 ## D. 统一验收命令

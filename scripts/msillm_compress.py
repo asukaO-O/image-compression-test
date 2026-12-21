@@ -33,7 +33,7 @@ from torchvision.transforms import ToTensor
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluation import PROTOCOL_VERSION
 from evaluation.image_utils import list_images
-from evaluation.io_utils import write_json
+from evaluation.io_utils import ExperimentFiles, write_json
 
 MAGIC = b"MSI1"
 VERSION = 1
@@ -155,12 +155,7 @@ def main() -> int:
     for quality in qualities:
         run_name = f"{experiment_name}_q{quality}"
         quality_dir = output_root / f"quality_{quality}"
-        bitstream_dir = quality_dir / "bitstreams"
-        reconstruction_dir = quality_dir / "reconstructions"
-        metadata_dir = quality_dir / "metadata"
-        bitstream_dir.mkdir(parents=True, exist_ok=True)
-        reconstruction_dir.mkdir(parents=True, exist_ok=True)
-        metadata_dir.mkdir(parents=True, exist_ok=True)
+        files = ExperimentFiles(quality_dir)
 
         print(f"\nLoading msillm_quality_{quality} (first use downloads ~726 MB)...")
         start = time.perf_counter()
@@ -172,15 +167,9 @@ def main() -> int:
         bpp_values = []
         for index, image_path in enumerate(images, start=1):
             stem = image_path.stem
-            bitstream_path = bitstream_dir / f"{stem}.bin"
-            reconstruction_path = reconstruction_dir / f"{stem}.png"
-            metadata_path = metadata_dir / f"{stem}.json"
-            if (
-                not args.overwrite
-                and bitstream_path.is_file()
-                and reconstruction_path.is_file()
-                and metadata_path.is_file()
-            ):
+            paths = files.paths(stem)
+            bitstream_path, reconstruction_path, metadata_path = paths
+            if not args.overwrite and all(path.is_file() for path in paths):
                 with Image.open(image_path) as image:
                     width, height = image.size
                 bpp_values.append(8.0 * bitstream_path.stat().st_size / (width * height))

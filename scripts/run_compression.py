@@ -24,7 +24,7 @@ from evaluation.image_utils import (  # noqa: E402
 from models import create_codec  # noqa: E402
 
 
-from evaluation.io_utils import dataset_configs, relative_path, resolve_path, write_json
+from evaluation.io_utils import ExperimentFiles, dataset_configs, relative_path, resolve_path, write_json
 
 
 def _read_yaml(path: Path) -> dict:
@@ -102,12 +102,7 @@ def main() -> int:
     for quality in qualities:
         run_name = f"{experiment_name}_q{quality}"
         quality_dir = experiment_root / f"quality_{quality}"
-        bitstream_dir = quality_dir / "bitstreams"
-        reconstruction_dir = quality_dir / "reconstructions"
-        metadata_dir = quality_dir / "metadata"
-        bitstream_dir.mkdir(parents=True, exist_ok=True)
-        reconstruction_dir.mkdir(parents=True, exist_ok=True)
-        metadata_dir.mkdir(parents=True, exist_ok=True)
+        files = ExperimentFiles(quality_dir)
 
         started_at = datetime.now(timezone.utc).isoformat()
         start_time = time.perf_counter()
@@ -130,16 +125,9 @@ def main() -> int:
             )
             for image_path in progress:
                 stem = image_path.stem
-                bitstream_path = bitstream_dir / f"{stem}.bin"
-                reconstruction_path = reconstruction_dir / f"{stem}.png"
-                metadata_path = metadata_dir / f"{stem}.json"
-
-                if (
-                    not args.overwrite
-                    and bitstream_path.is_file()
-                    and reconstruction_path.is_file()
-                    and metadata_path.is_file()
-                ):
+                paths = files.paths(stem)
+                bitstream_path, reconstruction_path, metadata_path = paths
+                if not args.overwrite and all(path.is_file() for path in paths):
                     skipped += 1
                     continue
 
@@ -179,7 +167,7 @@ def main() -> int:
             if codec is not None:
                 codec.close()
 
-        metadata_files = sorted(metadata_dir.glob("*.json"))
+        metadata_files = sorted(files.metadata.glob("*.json"))
         bpp_values = []
         for metadata_path in metadata_files:
             try:

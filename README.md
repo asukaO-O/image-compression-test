@@ -1,12 +1,14 @@
-# Generative Image Compression — 共享评测仓库
+# 方向 A · 生成式图像压缩与外部视觉先验
 
-这是四人小组的统一图像压缩评测平台。它只做一件事：
+从[外部纹理预实验实操指南](external_prior/README.md)入手，先读已有结果，再亲手解码一个块。已有本地实验目录为 `experiments/external_prior_v1`。实验数据、模型和大部分产物由 Git 忽略。
 
-> 给同一组原图、同一组重建图和同一份真实码流，用同一条命令得到一致的 PSNR、LPIPS、DISTS、FID 和 bpp。
+[CoD 上游复现](baselines/cod/README.md)与外部先验预实验各有自己的入口。[公共评测与基线对照](docs/week6_reproduction.md)说明如何比较不同方法。下面是环境、数据和评测协议。
 
-各研究方向的推理、专项分析和测试分别放在 `directions/` 下。选定方向后，只需在该目录下保留对应的一个子目录。入口和命令见[方向选择与公共评测](docs/week6_reproduction.md)。
+## MITNC-1.0 协议
 
-仓库地址：
+本项目原创代码与文档采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，标识符为 `LicenseRef-MITNC-1.0`。协议对 Anthropic 及条款列明的相关主体设有限制。第三方源码、模型权重、数据集及图片遵循各自许可。
+
+## 仓库地址
 
 ```text
 git@github.com:asukaO-O/image-compression-test.git
@@ -706,9 +708,3 @@ image-compression-test/
 - BPG 参考 RD；
 - CompressAI Scale Hyperprior 学习型基线和 MS-ILLM 生成式基线；
 - 统一命令、外部模型接入入口、单元测试和协议文档。
-
-仍需全组完成：
-
-- 四篇论文的阅读笔记与数据流图；
-- 四人分别运行同一命令并比较逐图数字；
-- 确定 A/B/C/D 方向分工。

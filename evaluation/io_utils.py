@@ -6,6 +6,21 @@ from tempfile import NamedTemporaryFile
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+class ExperimentFiles:
+    """Standard layout for one codec quality point."""
+
+    def __init__(self, directory: Path):
+        self.streams = directory / "bitstreams"
+        self.reconstructions = directory / "reconstructions"
+        self.metadata = directory / "metadata"
+        for folder in (self.streams, self.reconstructions, self.metadata):
+            folder.mkdir(parents=True, exist_ok=True)
+
+    def paths(self, stem: str) -> tuple[Path, Path, Path]:
+        return (self.streams / f"{stem}.bin", self.reconstructions / f"{stem}.png",
+                self.metadata / f"{stem}.json")
+
+
 def resolve_path(path: str | Path) -> Path:
     path = Path(path).expanduser()
     return path if path.is_absolute() else PROJECT_ROOT / path
